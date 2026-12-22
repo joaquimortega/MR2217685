@@ -128,13 +128,6 @@ theorem traceNorm_le_of_abs_sub_le {C : ℝ} (hφ : Continuous φ) (hψ : Contin
       (fun _ ↦ mul_nonneg (norm_nonneg _) (Real.exp_pos _).le)
       (Real.exp_pos C).le fun z ↦ weighted_le_of_abs_sub_le (norm_nonneg (f z)) (h z)
 
-private lemma continuous_levi_of_contDiff (hφ : ContDiff ℝ 2 φ) (v : Cn n) :
-    Continuous (fun x ↦ levi φ x v) := by
-  have h (w : Cn n) : Continuous (fun x ↦ fderiv ℝ (fderiv ℝ φ) x w w) :=
-    (((hφ.fderiv_right (m := 1) le_rfl).continuous_fderiv one_ne_zero).clm_apply
-      continuous_const).clm_apply continuous_const
-  exact ((h v).add (h (I • v))).div_const 4
-
 private lemma integrable_mul_test {g χ : Cn n → ℝ} (hg : Continuous g) (hχ : IsTest univ χ) :
     Integrable (fun z ↦ g z * χ z) :=
   (hg.mul hχ.contDiff.continuous).integrable_of_hasCompactSupport hχ.hasCompactSupport.mul_left
@@ -173,7 +166,7 @@ theorem isWeight_iff_of_contDiff {m M : ℝ} (hφ : ContDiff ℝ 2 φ) :
   have hibp (χ : Cn n → ℝ) (hχ : IsTest univ χ) (v : Cn n) :
       ∫ z, φ z * levi χ z v = ∫ z, levi φ z v * χ z :=
     integral_mul_levi isOpen_univ hφ.contDiffOn hχ v
-  have hc (v : Cn n) := continuous_levi_of_contDiff hφ v
+  have hc (v : Cn n) := continuous_levi hφ v
   have hsub (a : ℝ) (v : Cn n) (χ : Cn n → ℝ) (hχ : IsTest univ χ) :
       ∫ z, (levi φ z v - a) * χ z = (∫ z, levi φ z v * χ z) - a * ∫ z, χ z := by
     simp_rw [sub_mul]
@@ -215,7 +208,7 @@ theorem IsWeight.add_mul_norm_sub_sq {m M N : ℝ} (hφ : IsWeight m M φ) (hN :
       ∫ z, (φ z + N * q z) * levi χ z v =
         (∫ z, φ z * levi χ z v) + N * (‖v‖ ^ 2 * ∫ z, χ z) := by
     have hlc : Continuous (fun z ↦ levi χ z v) :=
-      continuous_levi_of_contDiff (contDiff_infty.1 hχ.contDiff 2) v
+      continuous_levi (contDiff_infty.1 hχ.contDiff 2) v
     have hls : HasCompactSupport (fun z ↦ levi χ z v) := by
       refine HasCompactSupport.intro (hχ.hasCompactSupport.fderiv ℝ |>.fderiv ℝ) fun x hx ↦ ?_
       simp [levi, image_eq_zero_of_notMem_tsupport hx]

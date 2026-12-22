@@ -41,13 +41,6 @@ private lemma isTest_comp_sub {k : Cn n → ℝ} {r : ℝ} (hk : IsTest (ball 0 
   intro x hx
   simpa [dist_eq_norm] using hk.tsupport_subset hx
 
-private lemma continuous_levi_test {χ : Cn n → ℝ} {U : Set (Cn n)} (hχ : IsTest U χ) (v : Cn n) :
-    Continuous (fun x ↦ levi χ x v) := by
-  have h (w : Cn n) : Continuous (fun x ↦ fderiv ℝ (fderiv ℝ χ) x w w) :=
-    (((hχ.contDiff.fderiv_right (m := ∞) le_rfl).continuous_fderiv (by simp)).clm_apply
-      continuous_const).clm_apply continuous_const
-  exact ((h v).add (h (I • v))).div_const 4
-
 private lemma levi_test_eq_zero {χ : Cn n → ℝ} {x : Cn n} (hx : x ∉ tsupport χ) (v : Cn n) :
     levi χ x v = 0 := by
   have h : fderiv ℝ (fderiv ℝ χ) x = 0 := by
@@ -58,7 +51,7 @@ private lemma levi_test_eq_zero {χ : Cn n → ℝ} {x : Cn n} (hx : x ∉ tsupp
 private lemma integrable_mul_levi_test {u χ : Cn n → ℝ} {U : Set (Cn n)}
     (hu : LocallyIntegrable u) (hχ : IsTest U χ) (v : Cn n) :
     Integrable (fun x ↦ u x * levi χ x v) :=
-  hu.integrable_smul_right_of_hasCompactSupport (continuous_levi_test hχ v)
+  hu.integrable_smul_right_of_hasCompactSupport (continuous_levi (contDiff_infty.1 hχ.contDiff 2) v)
     (HasCompactSupport.intro hχ.hasCompactSupport fun _ hx ↦ levi_test_eq_zero hx v)
 
 /- The next three lemmas are stated for general spaces: elaborating them directly on `Cn n` or
@@ -269,7 +262,8 @@ private lemma integral_log_mul_levi_eq_of_chart {m : ℕ} {T : Cn (m + 1) → �
       ((hq.continuousOn.mono hχ.tsupport_subset).norm).log fun z hz ↦
         norm_ne_zero_iff.2 (hq0 z (hχ.tsupport_subset hz))
     refine (integrableOn_iff_integrable_of_support_subset (s := tsupport χ) fun z hz ↦ ?_).1
-      ((hcont.mul (continuous_levi_test hχ v).continuousOn).integrableOn_compact
+      ((hcont.mul
+        (continuous_levi (contDiff_infty.1 hχ.contDiff 2) v).continuousOn).integrableOn_compact
         hχ.hasCompactSupport)
     by_contra h
     exact hz (by simp [levi_test_eq_zero h])

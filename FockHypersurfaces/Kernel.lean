@@ -28,13 +28,6 @@ private lemma contDiff_dir {g : Cn n → ℝ} (hg : ContDiff ℝ ∞ g) (v : Cn 
     ContDiff ℝ ∞ (fun a ↦ fderiv ℝ g a v) :=
   (hg.fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const
 
-private lemma continuous_levi {g : Cn n → ℝ} (hg : ContDiff ℝ ∞ g) (v : Cn n) :
-    Continuous (fun x ↦ levi g x v) := by
-  have h (w : Cn n) : Continuous (fun x ↦ fderiv ℝ (fderiv ℝ g) x w w) :=
-    (((hg.fderiv_right (m := ∞) le_rfl).continuous_fderiv (by simp)).clm_apply
-      continuous_const).clm_apply continuous_const
-  exact ((h v).add (h (I • v))).div_const 4
-
 private lemma hasCompactSupport_levi {g : Cn n → ℝ} (hg : HasCompactSupport g) (v : Cn n) :
     HasCompactSupport (fun x ↦ levi g x v) := by
   refine HasCompactSupport.intro (hg.fderiv ℝ |>.fderiv ℝ) fun x hx ↦ ?_
@@ -42,7 +35,7 @@ private lemma hasCompactSupport_levi {g : Cn n → ℝ} (hg : HasCompactSupport 
 
 private lemma integrable_mul_levi {u χ : Cn n → ℝ} {U : Set (Cn n)} (hu : LocallyIntegrable u)
     (hχ : IsTest U χ) (v : Cn n) : Integrable (fun x ↦ u x * levi χ x v) :=
-  hu.integrable_smul_right_of_hasCompactSupport (continuous_levi hχ.contDiff v)
+  hu.integrable_smul_right_of_hasCompactSupport (continuous_levi (contDiff_infty.1 hχ.contDiff 2) v)
     (hasCompactSupport_levi hχ.hasCompactSupport v)
 
 private lemma IsTest.integrable {χ : Cn n → ℝ} {U : Set (Cn n)} (hχ : IsTest U χ) :

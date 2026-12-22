@@ -1,0 +1,25 @@
+{
+  "challenge_module": "FHChallenge",
+  "solution_module": "FHSolution",
+  "theorem_names": [
+    "FH.theorem1",
+    "FH.exists_extension",
+    "FH.theorem2",
+    "FH.exists_sampling_constant",
+    "FH.theorem3",
+    "FH.theorem4",
+    "FH.theorem4_printed_constant_false",
+    "FH.infDist_lt_iff",
+    "FH.exists_graph",
+    "FH.area_ball_le",
+    "FH.trace_submean",
+    "FH.lintegral_area_le",
+    "FH.integral_log_norm_mul_levi_one",
+    "FH.integral_log_norm_mul_levi_two"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
