@@ -13,3 +13,5 @@ functional on `ℂⁿ`; prove by Riesz or Cauchy–Schwarz in both directions). 
 4. So `δα ↦ ⟨α, g⟩` is well defined and bounded by `c^{-1/2}‖g‖` on the subspace `{δα}` of `H`; extend it by Hahn–Banach (or to the closure and by `0`) and use Riesz: there is `v ∈ H`, `‖v‖² ≤ c⁻¹‖g‖²`, with `⟨v, δα⟩ = ⟨g, α⟩` for all test forms `α`.
 5. By `exists_contDiff_conjWirtingerDeriv_eq` there is a smooth `u₀` with `∂̄u₀ = g`. For all test forms, `⟨u₀, δα⟩ = ⟨g, α⟩` (`integral_dbarAdj`). With `α = e^{φ}χ̄ eⱼ`-type forms (any test form is `e^{φ}` times a test form) this says `∫ (v - u₀) ∂̄ⱼχ = 0` for all test `χ`; so
    `v - u₀ = h` a.e. with `h` entire (M03(2)). `u = u₀ + h` is smooth, `∂̄u = g`, `u = v` a.e.
+Notes. (i) In 2 the weak equation is given with the weight; apply it to `w e^{φ}` (again a complex test function) and conjugate: `-∑∂ⱼβⱼ + ∑φⱼβⱼ = b` in the sense of distributions. This unweighted form is what is mollified.
+(ii) `ρ_ε ⋆ f → f` in `L²`: `tendsto_eLpNorm_normed_convolution_sub` (Tau Ceti, `MeasureTheory/Function/Lp/ApproximateIdentity/Basic`). (iii) Split the work into files `Hormander/*.lean`: the weighted space and `N`; the claim 2; duality; regularity.

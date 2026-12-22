@@ -9,3 +9,4 @@ Depends on: M17, M10.
    By `trace_submean`, and `‖z-w‖² ≥ ½‖z-ζ‖² - 1` for `‖w-ζ‖ < 1`: with `q = p.toReal`, `(|F z|e^{-φ z})^q ≤ C∫_W(|F|e^{-φ})^qe^{-(qe/2)‖z-ζ‖²}dσ(ζ)`. Integrate in `z`, Tonelli.
 2. **exists_sampling_constant.** `exists_isDominating`, 1 for `φ'` and `T`, and `|φ'-φ| ≤ C₁`: all norms change by factors `e^{±C₁}`; `MemFock φ p = MemFock φ' p`.
 3. **theorem2.** `liminf > 1` gives `b > 1` and `r > 0` with `density φ T z r > b` for all `z`; by definition of the supremum there is `v ≠ 0` with `leviMass(log|T|)/leviMass φ > b`, and `leviMass φ ∈ (0,∞)`. If `b = ∞` replace it by `2`. `1 + c = b`.
+`theorem2` is already derived from `exists_sampling_constant` in the scaffold. Use M10b for the norms and for the pointwise bounds.

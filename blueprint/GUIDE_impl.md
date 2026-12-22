@@ -13,3 +13,5 @@ never `lake update/clean/cache`; never modify `.lake/packages`, `Defs.lean` or s
 (gitignored), split long proofs. Commit often (a usage limit may interrupt you), stage files by name, do not push. Commit messages end with
 `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`. Lines ≤ 100, files ≤ 1500 lines, proofs ≤ 100 lines.
 Final report: per declaration proved / not proved (why), statement problems, last check output.
+The shared packages are mounted read-only in `scripts/lbuild` and `scripts/llean`. Some Tau Ceti modules are **not prebuilt** (check that the `.olean` exists under `.lake/packages/TauCeti/.lake/build/lib/lean`):
+do not import those, and never try to build them there; prove what you need, or copy it into the project with a provenance line (Apache 2.0). `ContDiffBump` cannot be shown to be circled: use `exists_isCutoff`.

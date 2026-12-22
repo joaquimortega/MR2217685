@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # lake build with a memory cap and one Lean build at a time for this project (all worktrees share
-# the lock).  Usage: scripts/lbuild <lake build args>, from the root of your worktree.
+# the lock).  The shared package directory is mounted read-only: Lake would otherwise compile
+# missing modules of the packages in place.  A module that is not prebuilt gives an error; do not
+# import it.  Usage: scripts/lbuild <lake build args>, from the root of your worktree.
 set -uo pipefail
+P=$(readlink -f .lake/packages)
 exec flock /tmp/MR2217685-lean-build.lock systemd-run --user --scope -q -p MemoryMax=7G \
-  -p MemorySwapMax=0 nice -n 19 env LEAN_NUM_THREADS=2 lake build "$@"
+  -p MemorySwapMax=0 nice -n 19 env LEAN_NUM_THREADS=2 \
+  bwrap --dev-bind / / --ro-bind "$P" "$P" --chdir "$PWD" -- lake build "$@"

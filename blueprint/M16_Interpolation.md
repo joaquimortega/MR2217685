@@ -10,3 +10,5 @@ Depends on: M15, M06, M10, Montel.
    *`p < ∞`*: `q = p.toReal > 0`, `a(w) = |f w|e^{-φ'w}`, `κ' = min(κq/4, 1)`, `J(z) = ∫⁻_W a^q e^{-κ'‖w-z‖}dσ ≤ ∫⁻_W a^q dσ < ∞`. `trace_submean`: for `w ∈ W ∩ B(z,2)`, `a(w)^q ≤ C∫_{B(w,1)}a^q dσ ≤ Ce^{3κ'}J(z)`. So `B(z) = (C'J(z))^{1/q}` is admissible (measurable: `J` is continuous, by dominated convergence, or lower semicontinuous). `J(ζ) ≤ e^{κ'‖z-ζ‖}J(z)`, so
    `∫B(ζ)²e^{-κ‖z-ζ‖}dζ ≤ (C'J(z))^{2/q}∫e^{(2κ'/q-κ)‖z-ζ‖}dζ ≤ C''J(z)^{2/q}`. So `(|F z|e^{-φ'z})^q ≤ C J(z)`; integrate in `z`, Tonelli (`σ` s-finite): `∫J(z)dz = ∫_W a^q(w)(∫e^{-κ'‖w-z‖}dz)dσ = C∫_W a^q dσ`. Take `q`-th roots and replace `φ'` by `φ` (factors `e^{C₁}`).
 3. **theorem1.** `limsup < 1` gives `b < 1` and `r > 0` with `density φ T z r ≤ b` for all `z`. For `v ≠ 0`, `leviMass φ z r v ∈ (0,∞)` (M11(6)), so `leviMass(log|T|) ≤ b·leviMass φ`; for `v = 0` both are `0`. `c = 1 - b`. Apply 2; `MemFock`: the norm is `≤ C·traceNorm < ∞`.
+For `n = 0` pass `max M 0` to `weighted_submean`.
+`n = 0` or `W = ∅` in 1: `F = 0`. `theorem1` is already derived from `exists_extension` in the scaffold.

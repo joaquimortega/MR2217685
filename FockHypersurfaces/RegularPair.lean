@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockHypersurfaces.FlatMass
+public import FockHypersurfaces.Norms
 
 /-!
 # Smooth weights adapted to the density hypotheses

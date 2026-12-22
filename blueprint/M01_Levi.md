@@ -12,10 +12,8 @@ Paper: used silently.
 6. **levi_nonpos_of_isLocalMax**: `t ↦ u(z + t v)` has a local maximum at `0`, so its second derivative `D²u(v,v)` is `≤ 0`; same for `iv`.
 7. **integral_mul_levi**: integrate by parts twice in the directions `v` and `iv` (`integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable` or
    `integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable`). `u` is only `C²` on `U`; replace it by `ψ u`, `ψ` a smooth cut-off equal to `1` near `tsupport χ` with support in `U`.
-8. **le_circle_integral**: `w(t) = u(z + t v)` on `ℂ`, `C²` near the closed unit disc, `Δw = 4 levi u (z+tv) v ≥ 0`. Then `m(ρ) = ` circle mean of `w` is nondecreasing:
-   Mathlib/Tau Ceti have the sub-mean value property for `C²` functions with `Δ ≥ 0` on balls (`ContDiffOn.subharmonicOn_of_laplacian_nonneg`) and circle means; the sibling MR1340337
-   (`Calculus/Polar`) has `m'(ρ) = (2πρ)⁻¹ ∫_{D(0,ρ)} Δw`. Self-contained proof: let `h` be the Poisson integral of `w` on the circle (`Tau Ceti: Analysis/Complex/Poisson`); `w - h + ε|t|²` has
-   positive Laplacian, so its maximum on the closed disc is on the circle; let `ε → 0`; `h(0)` is the mean.
+8. **le_circle_integral**: `w(t) = u(z + t v)` on `ℂ`, `C²` near the closed unit disc, `Δw = 4 levi u (z+tv) v ≥ 0`. Let `W(t) = (2π)⁻¹∫₀^{2π} w(e^{iθ}t) dθ`: `C²` near the closed disc, radial, `ΔW ≥ 0`.
+   For `ε > 0`, `W + ε|t|²` has a positive Laplacian, so no interior local maximum (item 6), so its maximum on the closed disc is on the circle, where it is constant: `u z = W(0) ≤ W(1) + ε`. Let `ε → 0`. (The Poisson modules of Tau Ceti are not prebuilt: do not import them.)
 9. **mul_integral_le_of_levi_nonneg**: for each `ζ ∈ B(0,R)`, (8) with `v = ζ`: `u z ≤ (2π)⁻¹ ∫ u(z + e^{iθ}ζ) dθ`. Multiply by `k ζ`, integrate in `ζ`, Fubini, and substitute `ζ ↦ e^{-iθ}ζ` (an isometry,
    volume preserving) using `circled`. `ζ ↦ k ζ u(z+ζ)` is continuous with compact support (`tsupport k ⊂ B(0,R)`).
 10. **weighted_submean**. For `δ > 0` put `u_δ(x) = p(½ log(|F x|²+δ²) - φ x + M‖x - z‖²)`. Its Levi form is `≥ p(0 - M‖v‖² + M‖v‖²) = 0`, so by (5) `w_δ = exp u_δ` satisfies (9):

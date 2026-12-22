@@ -7,3 +7,4 @@ Let `λ_{jk}(z) = ∂ⱼ∂̄ₖφ(z)`; `|∑λ_{jk}aⱼb̄ₖ| ≤ M'‖a‖‖
 2. `β = ∂̄(φ - m)` is a smooth closed form with `‖β(z)‖ ≤ M'‖z‖/2`. By `hormander` with weight `‖z‖²` (`c = 1`) there is a smooth `a` with `∂̄a = β` and `∫|a|²e^{-‖z‖²} ≤ C(n, M)`.
 3. `G₁ = φ - m - a` is entire. `∂̄(m̄) = conj(∂m) = β`, so `G₂ = m̄ - a` is entire. Then `φ = G₁ + a + m = G₁ + a + conj G₂ + ā`, and taking real parts `φ = Re(G₁ + G₂) + 2 Re a`. Put `H = G₁ + G₂`, `q = φ - Re H = 2 Re a`.
 4. `|levi q| = |levi φ| ≤ M‖v‖²`, and `∫_{B(0,2)}|q| ≤ C`. For `z ∈ B(0,1)`, M01(9) for `±q + M‖x - z‖²` and a fixed circled kernel supported in `B(0,1)`: `|q(z)|∫k ≤ ∫kζ(|q(z+ζ)| + M) ≤ C`.
+Notes. Without coordinates `m(z) = ∫₀¹ (∂̄φ)(tz)(z) dt`. If `M < 0` replace it by `max M 0`.

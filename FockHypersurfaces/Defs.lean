@@ -54,8 +54,8 @@ structure IsTest (U : Set (Cn n)) (χ : Cn n → ℝ) : Prop where
   tsupport_subset : tsupport χ ⊆ U
 
 /-- The standing hypothesis on the weight (p. 79): `m ω ≤ √-1 ∂∂̄φ ≤ M ω` in the sense of currents,
-with `m > 0`. A plurisubharmonic function with these bounds is continuous after a change on a null
-set, so continuity is not a restriction. -/
+with `m > 0`. A plurisubharmonic function with these bounds is itself continuous, so continuity is
+not a restriction. -/
 structure IsWeight (m M : ℝ) (φ : Cn n → ℝ) : Prop where
   continuous : Continuous φ
   pos : 0 < m
@@ -179,7 +179,8 @@ def leviMatrix (φ : Cn n → ℝ) (z : Cn n) : Matrix (Fin n) (Fin n) ℂ :=
     ((D (e i) (e j) + D (I • e i) (I • e j) : ℝ) + (D (e i) (I • e j) - D (I • e i) (e j) : ℝ) * I)
       / 4
 
-/-- The number of points of `Γ` in the disc `D(z, r)`. -/
+/-- The number of points of `Γ` in the disc `D(z, r)`. (The value is `0` if there are infinitely
+many points; this does not happen for the separated sets considered here.) -/
 def count (Γ : Set ℂ) (z : ℂ) (r : ℝ) : ℝ :=
   (Γ ∩ ball z r).ncard
 

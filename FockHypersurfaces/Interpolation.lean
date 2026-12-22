@@ -51,11 +51,42 @@ theorem exists_extension (n : ℕ) {m M ε r c : ℝ} (hε : 0 < ε) (hr : 0 < r
           fockNorm φ p F ≤ C * traceNorm φ p T f := by
   sorry
 
+theorem leviMass_zero (u : Cn n → ℝ) (z : Cn n) (r : ℝ) : leviMass u z r 0 = 0 := by
+  simp [leviMass, levi]
+
 /-- **Theorem 1** (p. 81). A uniformly flat hypersurface with `D⁺(W) < 1` is an interpolation
 hypersurface, for all `0 < p ≤ ∞`. -/
 theorem theorem1 {m M ε : ℝ} {φ : Cn n → ℝ} {T : Cn n → ℂ} (hφ : IsWeight m M φ)
     (hT : IsDefining T) (hW : IsUniformlyFlat ε T) (hD : upperDensity φ T < 1) {p : ℝ≥0∞}
     (hp : p ≠ 0) : IsInterpolating φ p T := by
-  sorry
+  obtain ⟨b, hb1, hb2⟩ := exists_between hD
+  have h1 := eventually_lt_of_limsup_lt hb1
+  obtain ⟨r, hr, hr0⟩ := (h1.and (eventually_gt_atTop 0)).exists
+  have hbt : b ≠ ⊤ := (hb2.trans ENNReal.one_lt_top).ne
+  have hb' : b.toReal < 1 := by
+    have := (ENNReal.toReal_lt_toReal hbt ENNReal.one_ne_top).2 hb2; simpa using this
+  obtain ⟨C, hC⟩ := exists_extension n (m := m) (M := M) hW.pos hr0 (sub_pos.2 hb') hp
+  intro f hf hfin
+  obtain ⟨F, hF, hFf, hFn⟩ := hC φ T hφ hT hW (by
+    intro z v
+    rw [sub_sub_cancel, ENNReal.ofReal_toReal hbt]
+    rcases eq_or_ne v 0 with rfl | hv
+    · simp [leviMass_zero]
+    have hm := hφ.leviMass_mem z v r
+    have hpos : leviMass φ z r v ≠ 0 := by
+      refine (lt_of_lt_of_le ?_ hm.1).ne'
+      have := norm_pos_iff.2 hv
+      have := hφ.pos
+      exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 (by positivity)).ne'
+        (measure_ball_pos _ _ hr0).ne'
+    have hfi : leviMass φ z r v ≠ ⊤ :=
+      (hm.2.trans_lt (ENNReal.mul_lt_top (by simp) measure_ball_lt_top)).ne
+    have : leviMass (fun x ↦ Real.log ‖T x‖) z r v / leviMass φ z r v ≤ b := by
+      refine le_trans ?_ hr.le
+      refine le_trans ?_ (le_iSup _ z)
+      exact le_iSup₂ (f := fun (v : Cn n) (_ : v ≠ 0) ↦
+        leviMass (fun x ↦ Real.log ‖T x‖) z r v / leviMass φ z r v) v hv
+    exact (ENNReal.div_le_iff hpos hfi).1 this) f hf hfin
+  exact ⟨F, ⟨hF, hFn.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hfin)⟩, hFf⟩
 
 end FH

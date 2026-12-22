@@ -12,6 +12,7 @@ public import FockHypersurfaces.Flat
 public import FockHypersurfaces.Division
 public import FockHypersurfaces.Area
 public import FockHypersurfaces.Kernel
+public import FockHypersurfaces.Norms
 public import FockHypersurfaces.FlatMass
 public import FockHypersurfaces.RegularPair
 public import FockHypersurfaces.LocalExtension

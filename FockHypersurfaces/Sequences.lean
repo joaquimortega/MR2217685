@@ -23,10 +23,12 @@ namespace FH
 
 variable {n : ℕ}
 
-/-- **Theorem 3** (p. 104), corrected. Let `Γ` and, uniformly, the `Λ_γ` be separated, let the
-density of `Λ_γ` with respect to `φ(γ, ·)` be `≤ 1 - c` uniformly at some scale, and let
-`#(Γ ∩ D(z, r)) / (2 r²) ≤ (1 - c) det(√-1∂∂̄φ) / ∂_w∂̄_wφ` at every point. Then `Σ` is an
-interpolation sequence. -/
+/-- **Theorem 3** (p. 104), corrected. Differences from the printed statement: `φ` is of class
+`C²`; `Γ` is assumed to be separated (this does not follow from the separation of `Σ`); the `Λ_γ`
+are separated and their densities are `≤ 1 - c` uniformly in `γ`, at a common scale `s`, with the
+density of p. 81, `(π/2) #(Λ_γ ∩ D(w, s)) / ∫_{D(w, s)} ∂∂̄φ(γ, ·)` (with the one of p. 99, which
+lacks the factor `π/2`, the statement would be false); and condition (9) has a uniform gap `c` and
+the constant `1/(2r²)` instead of `1/r²`, which makes it weaker than the printed one. -/
 theorem theorem3 {m M δ c r s : ℝ} {φ : Cn 2 → ℝ} (hφ : IsWeight m M φ) (hφ2 : ContDiff ℝ 2 φ)
     {Γ : Set ℂ} {Λ : ℂ → Set ℂ} (hΓ : IsSeparated δ Γ) (hΛ : ∀ γ ∈ Γ, IsSeparated δ (Λ γ))
     (hc : 0 < c) (hr : 0 < r) (hs : 0 < s)
@@ -47,16 +49,15 @@ theorem theorem4 {m M δ c r s : ℝ} {φ : Cn 2 → ℝ} (hφ : IsWeight m M φ
   sorry
 
 /-- Condition (10) with the constant printed in the paper, `#(Γ ∩ D(z, r)) / r²` in place of
-`#(Γ ∩ D(z, r)) / (2 r²)`, is not sufficient, even for `φ(z, w) = |z|² + |w|²` and with a uniform
-gap in all hypotheses. -/
+`#(Γ ∩ D(z, r)) / (2 r²)`, is not sufficient, for any `p`, even for `φ(z, w) = |z|² + |w|²`, with a
+uniform gap in all hypotheses, and with either normalisation of the density of the `Λ_γ`. -/
 theorem theorem4_printed_constant_false :
     ∃ (δ c r s : ℝ) (Γ : Set ℂ) (Λ : ℂ → Set ℂ), 0 < c ∧ 0 < r ∧ 0 < s ∧ IsSeparated δ Γ ∧
       (∀ γ ∈ Γ, IsSeparated δ (Λ γ)) ∧
-      (∀ γ ∈ Γ, ∀ w, (1 + c) * lineMass (fun x ↦ ‖x‖ ^ 2) γ w s ≤
-        Real.pi / 2 * count (Λ γ) w s) ∧
+      (∀ γ ∈ Γ, ∀ w, (1 + c) * lineMass (fun x ↦ ‖x‖ ^ 2) γ w s ≤ count (Λ γ) w s) ∧
       (∀ x : Cn 2, (1 + c) * (leviMatrix (fun x : Cn 2 ↦ ‖x‖ ^ 2) x).det.re ≤
         count Γ (x 0) r / r ^ 2 * (leviMatrix (fun x : Cn 2 ↦ ‖x‖ ^ 2) x 1 1).re) ∧
-      ¬ IsSamplingSeq (fun x : Cn 2 ↦ ‖x‖ ^ 2) ∞ (lineSeq Γ Λ) := by
+      ∀ p : ℝ≥0∞, p ≠ 0 → ¬ IsSamplingSeq (fun x : Cn 2 ↦ ‖x‖ ^ 2) p (lineSeq Γ Λ) := by
   sorry
 
 end FH

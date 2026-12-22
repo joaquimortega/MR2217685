@@ -40,9 +40,10 @@ Claim of p. 104 (it needs the necessity part of [OS-98]), the remark on p. 105, 
 | M08 | Flat | tubes and uniform graphs | – |
 | M09 | Division | `Q = T q`; `1/|T|²` not integrable | M08 |
 | M10 | Area | area bounds, inequality (8), Cor. 6.2 | M01, M08 |
+| M10b | Norms | comparison of norms and weights | M11 |
 | M11 | Kernel | averages and masses | M02 |
 | M12 | FlatMass | mass of `[W]`, the singularity | M11, M09 |
-| M13 | RegularPair | the density hypotheses | M12 |
+| M13 | RegularPair | the density hypotheses | M12, M10b |
 | M14 | LocalExtension | Prop. 5.1 | M07, M08 |
 | M15 | Patching | smooth extension | M14, M13, M03 |
 | M16 | Interpolation | Theorem 1 | M15, M06, M10 |
