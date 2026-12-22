@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Fast check of project files without Lake's job scan (the imports must have been built).
+# Usage: scripts/lcheckfile FockHypersurfaces/Flat.lean ...
+set -uo pipefail
+P=$(readlink -f .lake/packages); LP=.lake/build/lib/lean
+for d in mathlib TauCeti batteries aesop Qq proofwidgets importGraph LeanSearchClient plausible Cli; do
+  LP="$LP:$P/$d/.lake/build/lib/lean"; done
+exec 9>/tmp/MR2217685-lean-build.lock; flock 9
+for f in "$@"; do
+  systemd-run --user --scope -q -p MemoryMax=7G -p MemorySwapMax=0 nice -n 19 \
+    env LEAN_PATH="$LP" LEAN_NUM_THREADS=2 lean -DautoImplicit=false -DrelaxedAutoImplicit=false \
+    -Dpp.unicode.fun=true -Dweak.linter.mathlibStandardSet=true "$f" 2>&1 | grep -v "declaration uses" || true
+done

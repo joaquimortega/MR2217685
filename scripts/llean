@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Check one scratch file with the same lock and memory cap.  Usage: scripts/llean scratch/foo.lean
+set -uo pipefail
+exec flock /tmp/MR2217685-lean-build.lock systemd-run --user --scope -q -p MemoryMax=7G \
+  -p MemorySwapMax=0 nice -n 19 env LEAN_NUM_THREADS=2 lake env lean "$@"

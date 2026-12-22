@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Build only the given modules (short names) and print errors and warnings, not the trace lines.
+# Usage: scripts/lcheck Levi LogNorm
+set -uo pipefail
+scripts/lbuild $(printf 'FockHypersurfaces.%s ' "$@") 2>&1 | grep -vE "^(✔|ℹ|trace:)|declaration uses .sorry." | cut -c1-600
