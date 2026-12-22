@@ -15,3 +15,4 @@ Depends on: M17, M10.
 * `∫‖z + ζ‖² dμ = ‖z‖² + ∫‖ζ‖² dμ` is proved with `ζ ↦ -ζ` and the parallelogram law.
 * The added weight is written `(c/2)‖z - 0‖²`, the form of `IsWeight.add_mul_norm_sub_sq`.
 * The module also imports `Area` and `Norms`.
+* The identity for `∫‖z + ζ‖² dμ` is `integral_norm_add_sq`; finiteness of the Gaussian integral is `integrable_exp_neg_mul_norm_sq` (M16).

@@ -24,35 +24,21 @@ namespace FH
 
 variable {n : ℕ}
 
-/-! ### Helpers -/
+/-! ### Defining functions -/
 
-private lemma exists_ne_zero_of_isDefining {T : Cn n → ℂ} (hT : IsDefining T) : ∃ z, T z ≠ 0 := by
+/-- A defining function is not identically zero. -/
+theorem IsDefining.exists_ne_zero {T : Cn n → ℂ} (hT : IsDefining T) : ∃ z, T z ≠ 0 := by
   by_contra! h
   refine hT.fderiv_ne_zero 0 (h 0) ?_
   rw [show T = fun _ ↦ 0 from funext h]
   exact fderiv_const_apply 0
 
-private lemma isTest_comp_sub {k : Cn n → ℝ} {r : ℝ} (hk : IsTest (ball 0 r) k) (z : Cn n) :
-    IsTest (ball z r) (fun x ↦ k (x - z)) := by
-  refine ⟨hk.contDiff.comp (contDiff_id.sub contDiff_const),
-    hk.hasCompactSupport.comp_homeomorph (Homeomorph.subRight z), ?_⟩
-  change tsupport (k ∘ Homeomorph.subRight z) ⊆ _
-  rw [tsupport_comp_eq_preimage]
-  intro x hx
-  simpa [dist_eq_norm] using hk.tsupport_subset hx
+/-- A defining function is nonzero almost everywhere. -/
+theorem IsDefining.ae_ne_zero {T : Cn n → ℂ} (hT : IsDefining T) : ∀ᵐ z : Cn n, T z ≠ 0 := by
+  rw [ae_iff]
+  simpa [zeroSet] using volume_zeroSet hT.differentiable hT.exists_ne_zero
 
-private lemma levi_test_eq_zero {χ : Cn n → ℝ} {x : Cn n} (hx : x ∉ tsupport χ) (v : Cn n) :
-    levi χ x v = 0 := by
-  have h : fderiv ℝ (fderiv ℝ χ) x = 0 := by
-    refine image_eq_zero_of_notMem_tsupport fun h ↦ hx ?_
-    exact tsupport_fderiv_subset ℝ (tsupport_fderiv_subset ℝ h)
-  simp [levi, h]
-
-private lemma integrable_mul_levi_test {u χ : Cn n → ℝ} {U : Set (Cn n)}
-    (hu : LocallyIntegrable u) (hχ : IsTest U χ) (v : Cn n) :
-    Integrable (fun x ↦ u x * levi χ x v) :=
-  hu.integrable_smul_right_of_hasCompactSupport (continuous_levi (contDiff_infty.1 hχ.contDiff 2) v)
-    (HasCompactSupport.intro hχ.hasCompactSupport fun _ hx ↦ levi_test_eq_zero hx v)
+/-! ### Helpers -/
 
 /- The next three lemmas are stated for general spaces: elaborating them directly on `Cn n` or
 `WithLp 2 (Cn m × ℂ)` makes instance search time out. -/
@@ -103,7 +89,7 @@ private lemma integral_mul_levi_sum {ι : Type*} {u : Cn n → ℝ} (hu : Locall
       ⟨contDiff_const, HasCompactSupport.zero, subset_univ _⟩
     refine ⟨by simpa using h0, ?_⟩
     have : ∀ x : Cn n, levi (fun _ : Cn n ↦ (0 : ℝ)) x v = 0 := fun x ↦
-      levi_test_eq_zero (by simp [tsupport]) v
+      levi_eq_zero_of_notMem_tsupport (by simp [tsupport])
     simp [this]
   | insert a t ha ih =>
     obtain ⟨ht, he⟩ := ih
@@ -112,8 +98,7 @@ private lemma integral_mul_levi_sum {ι : Type*} {u : Cn n → ℝ} (hu : Locall
       ⟨(hχ a).contDiff.add ht.contDiff, (hχ a).hasCompactSupport.add ht.hasCompactSupport,
         subset_univ _⟩
     refine ⟨hsum, ?_⟩
-    rw [← he, ← integral_add (integrable_mul_levi_test hu (hχ a) v)
-      (integrable_mul_levi_test hu ht v)]
+    rw [← he, ← integral_add (integrable_mul_levi hu (hχ a) v) (integrable_mul_levi hu ht v)]
     congr 1 with x
     rw [levi_add (contDiff_infty.1 (hχ a).contDiff 2).contDiffAt
       (contDiff_infty.1 ht.contDiff 2).contDiffAt, mul_add]
@@ -169,6 +154,27 @@ private lemma lintegral_log_graph_le {m : ℕ} {ρ : ℝ} {γ : Cn m → ℂ}
   · rw [indicator_of_notMem hy]
     exact zero_le
 
+/-- If `P = T q` near a zero `z` of `T` and `P` has a nonzero derivative along some line through
+`z`, then `q z ≠ 0`. -/
+private lemma quotient_ne_zero {T P q : Cn n → ℂ} {z e : Cn n} (hT : DifferentiableAt ℂ T z)
+    (hq : DifferentiableAt ℂ q z) (hTz : T z = 0) (he : P =ᶠ[𝓝 z] fun y ↦ T y * q y)
+    (hline : HasDerivAt (fun t : ℂ ↦ P (z + t • e)) 1 0) : q z ≠ 0 := by
+  intro h
+  have hd : fderiv ℂ P z = 0 := by
+    rw [he.fderiv_eq, fderiv_fun_mul hT hq, hTz, h]
+    ext y
+    simp
+  have hP : DifferentiableAt ℂ P z := (hT.mul hq).congr_of_eventuallyEq he
+  have h2 : HasDerivAt (fun t : ℂ ↦ P (z + t • e)) (fderiv ℂ P z e) 0 := by
+    have h3 : HasDerivAt (fun t : ℂ ↦ z + t • e) e 0 := by
+      simpa using ((hasDerivAt_id (0 : ℂ)).smul_const e).const_add z
+    have h4 : HasFDerivAt P (fderiv ℂ P z) (z + (0 : ℂ) • e) := by
+      rw [zero_smul, add_zero]; exact hP.hasFDerivAt
+    exact h4.comp_hasDerivAt 0 h3
+  have := hline.unique h2
+  rw [hd] at this
+  exact one_ne_zero this
+
 /-- Near a point of `W`, `log |T|` differs from `log |y - γ(x)|` by a pluriharmonic function. -/
 private lemma integral_log_mul_levi_eq_of_chart {m : ℕ} {T : Cn (m + 1) → ℂ}
     (hT : IsDefining T) {w : Cn (m + 1)} {ρ : ℝ} (G : GraphChart T w ρ) {χ : Cn (m + 1) → ℝ}
@@ -212,15 +218,7 @@ private lemma integral_log_mul_levi_eq_of_chart {m : ℕ} {T : Cn (m + 1) → �
     (fun z hz ↦ (hPd z hz).differentiableWithinAt) fun z hz hzW ↦ (hzero z hz).1 hzW
   have hq0 : ∀ z ∈ U, q z ≠ 0 := by
     intro z hz h
-    have hPz : P z = 0 := by rw [hPq z hz, h, mul_zero]
-    have hTz : T z = 0 := (hzero z hz).2 hPz
-    have hqd : DifferentiableAt ℂ q z := hq.differentiableAt (isOpen_ball.mem_nhds hz)
-    have hd : fderiv ℂ P z = 0 := by
-      have he : P =ᶠ[𝓝 z] fun y ↦ T y * q y :=
-        eventually_of_mem (isOpen_ball.mem_nhds hz) hPq
-      rw [he.fderiv_eq, fderiv_fun_mul (hT.differentiable z) hqd, hTz, h]
-      ext y
-      simp
+    have hTz : T z = 0 := (hzero z hz).2 (by rw [hPq z hz, h, mul_zero])
     set e : Cn (m + 1) := G.A (WithLp.toLp 2 (0, 1))
     have hℓe : ℓ e = WithLp.toLp 2 (0, 1) := G.A.symm_apply_apply _
     have hline : HasDerivAt (fun t : ℂ ↦ P (z + t • e)) 1 0 := by
@@ -234,20 +232,11 @@ private lemma integral_log_mul_levi_eq_of_chart {m : ℕ} {T : Cn (m + 1) → �
         ring
       rw [h1]
       exact (hasDerivAt_id 0).const_add _
-    have h2 : HasDerivAt (fun t : ℂ ↦ P (z + t • e)) (fderiv ℂ P z e) 0 := by
-      have h3 : HasDerivAt (fun t : ℂ ↦ z + t • e) e 0 := by
-        simpa using ((hasDerivAt_id (0 : ℂ)).smul_const e).const_add z
-      have h4 : HasFDerivAt P (fderiv ℂ P z) (z + (0 : ℂ) • e) := by
-        rw [zero_smul, add_zero]; exact (hPd z hz).hasFDerivAt
-      exact h4.comp_hasDerivAt 0 h3
-    have := hline.unique h2
-    rw [hd] at this
-    exact one_ne_zero this
-  have hTae : ∀ᵐ z : Cn (m + 1), T z ≠ 0 := by
-    rw [ae_iff]
-    simpa [zeroSet] using volume_zeroSet hT.differentiable (exists_ne_zero_of_isDefining hT)
+    exact quotient_ne_zero (hT.differentiable z) (hq.differentiableAt (isOpen_ball.mem_nhds hz)) hTz
+      (eventually_of_mem (isOpen_ball.mem_nhds hz) hPq) hline h
+  have hTae := hT.ae_ne_zero
   have hlog : LocallyIntegrable (fun z ↦ Real.log ‖T z‖) :=
-    locallyIntegrable_log_norm hT.differentiable (exists_ne_zero_of_isDefining hT)
+    locallyIntegrable_log_norm hT.differentiable hT.exists_ne_zero
   have hqh := integral_log_norm_mul_levi_eq_zero isOpen_ball hq hq0 hχ v
   have hae : ∀ᵐ z : Cn (m + 1), Real.log ‖P z‖ * levi χ z v =
       Real.log ‖T z‖ * levi χ z v + Real.log ‖q z‖ * levi χ z v := by
@@ -256,7 +245,7 @@ private lemma integral_log_mul_levi_eq_of_chart {m : ℕ} {T : Cn (m + 1) → �
     · have hzU := hχ.tsupport_subset hzs
       rw [hPq z hzU, norm_mul, Real.log_mul (norm_ne_zero_iff.2 hz)
         (norm_ne_zero_iff.2 (hq0 z hzU)), add_mul]
-    · simp [levi_test_eq_zero hzs]
+    · simp [levi_eq_zero_of_notMem_tsupport hzs]
   have hiq : Integrable (fun z ↦ Real.log ‖q z‖ * levi χ z v) := by
     have hcont : ContinuousOn (fun z ↦ Real.log ‖q z‖) (tsupport χ) :=
       ((hq.continuousOn.mono hχ.tsupport_subset).norm).log fun z hz ↦
@@ -266,9 +255,9 @@ private lemma integral_log_mul_levi_eq_of_chart {m : ℕ} {T : Cn (m + 1) → �
         (continuous_levi (contDiff_infty.1 hχ.contDiff 2) v).continuousOn).integrableOn_compact
         hχ.hasCompactSupport)
     by_contra h
-    exact hz (by simp [levi_test_eq_zero h])
+    exact hz (by simp [levi_eq_zero_of_notMem_tsupport h])
   change _ = ∫ z, Real.log ‖P z‖ * levi χ z v
-  rw [integral_congr_ae hae, integral_add (integrable_mul_levi_test hlog hχ v) hiq, hqh,
+  rw [integral_congr_ae hae, integral_add (integrable_mul_levi hlog hχ v) hiq, hqh,
     add_zero]
 
 /-- The mass near a point of `W`, for a fixed test function. -/
@@ -287,16 +276,7 @@ private lemma integral_le_near (m : ℕ) {ρ : ℝ} (hρ : 0 < ρ) {B : ℝ} (hB
   rw [integral_log_mul_levi_eq_of_chart hT G hχ v]
   set P : Cn (m + 1) → ℂ :=
     fun z ↦ (G.A.symm (z - w)).snd - G.γ (G.A.symm (z - w)).fst with hP
-  set ψ : Cn m × ℂ → Cn (m + 1) := fun q ↦ w + G.A (WithLp.toLp 2 q) with hψ
-  have hψm : MeasurePreserving ψ := by
-    have h1 := WithLp.volume_preserving_toLp (Cn m) ℂ
-    let A' : WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℝ] Cn (m + 1) :=
-      { G.A.toLinearEquiv.restrictScalars ℝ with norm_map' := G.A.norm_map }
-    exact (measurePreserving_add_left volume w).comp (A'.measurePreserving.comp h1)
-  have hψe : MeasurableEmbedding ψ :=
-    (MeasurableEquiv.addLeft w).measurableEmbedding.comp
-      ((G.A.toHomeomorph.measurableEmbedding).comp
-        (MeasurableEquiv.toLp 2 (Cn m × ℂ)).measurableEmbedding)
+  set ψ : Cn m × ℂ → Cn (m + 1) := fun q ↦ w + G.A (WithLp.toLp 2 q)
   set S := ball (0 : Cn m) ρ ×ˢ ball (0 : ℂ) ρ
   have hsub : ball w (ρ / 2) ⊆ ψ '' S := by
     intro z hz
@@ -308,12 +288,13 @@ private lemma integral_le_near (m : ℕ) {ρ : ℝ} (hρ : 0 < ρ) {B : ℝ} (hB
         mem_ball_zero_iff.2 ((WithLp.norm_snd_le _ _).trans_lt hn)⟩, ?_⟩
     change w + G.A (G.A.symm (z - w)) = z
     simp
-  have hPψ (q : Cn m × ℂ) : P (ψ q) = q.2 - G.γ q.1 := by
-    simp only [hP, hψ, add_sub_cancel_left, G.A.symm_apply_apply, WithLp.toLp_fst,
+  have hPψ (q : Cn m × ℂ) : P (w + G.A (WithLp.toLp 2 q)) = q.2 - G.γ q.1 := by
+    simp only [hP, add_sub_cancel_left, G.A.symm_apply_apply, WithLp.toLp_fst,
       WithLp.toLp_snd]
   have hint : ∫⁻ z in ball w (ρ / 2), ENNReal.ofReal |Real.log ‖P z‖| ≤ J := by
     refine (lintegral_mono_set hsub).trans ?_
-    rw [← hψm.setLIntegral_comp_emb hψe]
+    rw [← (measurePreserving_coords G.A w).setLIntegral_comp_emb
+      (measurableEmbedding_coords G.A w)]
     simp_rw [hPψ]
     refine lintegral_log_graph_le G.differentiableOn.continuousOn fun x hx ↦ ?_
     have := G.norm_le x hx
@@ -330,7 +311,7 @@ private lemma integral_le_near (m : ℕ) {ρ : ℝ} (hρ : 0 < ρ) {B : ℝ} (hB
         Real.eNorm_eq_ofReal_abs]
       exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (hb z)) _
     · rw [indicator_of_notMem hz,
-        levi_test_eq_zero fun h ↦ hz (hχ.tsupport_subset h), mul_zero, eNorm_zero]
+        levi_eq_zero_of_notMem_tsupport fun h ↦ hz (hχ.tsupport_subset h), mul_zero, eNorm_zero]
   have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hJtop) hfin
   rw [toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
     Real.norm_eq_abs] at h
@@ -353,7 +334,7 @@ private lemma exists_small_ball_bound (n : ℕ) {ε : ℝ} (hε : 0 < ε) {b : C
     obtain ⟨B, hB, hBb⟩ := exists_levi_bound hb
     obtain ⟨C, hC, hnear⟩ := integral_le_near m hρ0 hB
     refine ⟨C, hC, fun T hT hflat p v ↦ ?_⟩
-    have ht := isTest_comp_sub hb p
+    have ht := hb.comp_sub p
     by_cases hfar : ∀ w ∈ zeroSet T, ρ / 4 ≤ dist p w
     · have h0 : ∀ z ∈ ball p (ρ / 4), T z ≠ 0 := fun z hz h ↦ by
         rw [mem_ball, dist_comm] at hz
@@ -366,31 +347,23 @@ private lemma exists_small_ball_bound (n : ℕ) {ε : ℝ} (hε : 0 < ε) {b : C
     obtain ⟨G⟩ := nonempty_graphChart hT hflat hw (le_refl ρ)
     refine hnear T hT w G _ ⟨ht.contDiff, ht.hasCompactSupport,
       ht.tsupport_subset.trans (ball_subset_ball' (by linarith))⟩ v fun x ↦ ?_
-    have : levi (fun y ↦ b (y - p)) x v = levi b (x - p) v := by
-      have h1 : fderiv ℝ (fun y ↦ b (y - p)) = fun y ↦ fderiv ℝ b (y - p) := by
-        funext y; exact fderiv_comp_sub p
-      simp only [levi, h1, fderiv_comp_sub]
-    rw [this]
+    rw [levi_comp_sub]
     exact hBb _ _
 
 /-- A smooth function with Levi form `≤ C` exceeds its value by a bounded amount on average. -/
 private lemma avg_le_of_levi_le {r₁ r₂ C : ℝ} {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k)
     (hC : 0 ≤ C) {g : Cn n → ℝ} (hg : ContDiff ℝ 2 g) (h : ∀ x v, levi g x v ≤ C * ‖v‖ ^ 2)
     (x : Cn n) : avg k g x ≤ g x * (∫ ζ, k ζ) + C * r₂ ^ 2 * ∫ ζ, k ζ := by
-  have hkc := hk.isTest.contDiff.continuous
   have hint {f : Cn n → ℝ} (hf : Continuous f) : Integrable (fun ζ ↦ k ζ * f (x + ζ)) :=
-    (hkc.mul (hf.comp (continuous_const.add continuous_id))
-      ).integrable_of_hasCompactSupport hk.isTest.hasCompactSupport.mul_right
+    hk.isTest.integrable_mul_comp_add hf x
   set q : Cn n → ℝ := fun y ↦ C * ‖y - x‖ ^ 2 with hq
-  have hq2 : ContDiff ℝ 2 q := contDiff_const.mul ((contDiff_id.sub contDiff_const).norm_sq ℂ)
-  have hm := mul_integral_le_of_levi_nonneg hk.isCircledKernel (u := fun y ↦ q y + (-1) * g y)
-    (z := x) (hq2.add (contDiff_const.mul hg)).contDiffOn fun y _ v ↦ by
-      rw [levi_add hq2.contDiffAt (contDiffAt_const.mul hg.contDiffAt),
-        levi_const_mul _ hg.contDiffAt, hq,
-        levi_const_mul C (u := fun w ↦ ‖w - x‖ ^ 2)
-          ((contDiff_id.sub contDiff_const).norm_sq ℂ).contDiffAt,
-        levi_norm_sub_sq]
+  have hq2 : ContDiff ℝ 2 q := contDiff_const.mul (contDiff_norm_sub_sq x)
+  have hm := mul_integral_le_of_levi_nonneg hk.isCircledKernel (u := fun y ↦ (-1) * g y + q y)
+    (z := x) ((contDiff_const.mul hg).add hq2).contDiffOn fun y _ v ↦ by
+      rw [hq, levi_add_const_mul_norm_sub_sq (contDiffAt_const.mul hg.contDiffAt),
+        levi_const_mul _ hg.contDiffAt]
       linarith [h y v]
+  simp only [add_comm ((-1) * g _)] at hm
   have hsplit : (∫ ζ, k ζ * (q (x + ζ) + (-1) * g (x + ζ))) =
       (∫ ζ, k ζ * q (x + ζ)) - avg k g x := by
     rw [avg, ← integral_sub (hint hq2.continuous) (hint hg.continuous)]
@@ -399,14 +372,13 @@ private lemma avg_le_of_levi_le {r₁ r₂ C : ℝ} {k : Cn n → ℝ} (hk : IsC
   have hqx : q x = 0 := by simp [hq]
   have hqle : (∫ ζ, k ζ * q (x + ζ)) ≤ C * r₂ ^ 2 * ∫ ζ, k ζ := by
     rw [← integral_const_mul]
-    refine integral_mono (hint hq2.continuous)
-      ((hkc.integrable_of_hasCompactSupport hk.isTest.hasCompactSupport).const_mul _) fun ζ ↦ ?_
+    refine integral_mono (hint hq2.continuous) (hk.isTest.integrable.const_mul _) fun ζ ↦ ?_
     simp only [hq, add_sub_cancel_left]
     by_cases hz : k ζ = 0
     · simp [hz]
     rw [mul_comm]
     refine mul_le_mul_of_nonneg_right ?_ (hk.mem_Icc ζ).1
-    have : ‖ζ‖ < r₂ := by simpa using hk.isTest.tsupport_subset (subset_tsupport k hz)
+    have := hk.norm_lt_of_ne_zero hz
     gcongr
   rw [hsplit, hqx] at hm
   linarith
@@ -481,18 +453,14 @@ theorem leviMass_log_le_of_flat (n : ℕ) {ε : ℝ} (hε : 0 < ε) (r : ℝ) :
   obtain ⟨t, -, htfin, hcover⟩ := (isCompact_closedBall (0 : Cn n) r).finite_cover_balls
     (e := ε / 16 / 8) (by positivity)
   refine ⟨htfin.toFinset.card * C, by positivity, fun T hT hflat z v ↦ ?_⟩
-  have h0 := exists_ne_zero_of_isDefining hT
+  have h0 := hT.exists_ne_zero
   have hu := locallyIntegrable_log_norm hT.differentiable h0
   refine iSup_le fun χ ↦ iSup_le fun hχ ↦ iSup_le fun h01 ↦ ENNReal.ofReal_le_ofReal ?_
-  have hχ' : IsTest univ χ := ⟨hχ.contDiff, hχ.hasCompactSupport, subset_univ _⟩
-  have hbp (p : Cn n) : IsTest univ (fun y ↦ b (y - (z + p))) :=
-    have h := isTest_comp_sub hb.isTest (z + p)
-    ⟨h.contDiff, h.hasCompactSupport, subset_univ _⟩
+  have hχ' := hχ.to_univ
+  have hbp (p : Cn n) : IsTest univ (fun y ↦ b (y - (z + p))) := hb.isTest.comp_sub_univ (z + p)
   obtain ⟨hsum, hsplit⟩ := integral_mul_levi_sum hu htfin.toFinset hbp v
   set g : Cn n → ℝ := fun y ↦ ∑ p ∈ htfin.toFinset, b (y - (z + p)) with hg
-  have hdiff : IsTest univ (fun x ↦ g x - χ x) :=
-    ⟨hsum.contDiff.sub hχ'.contDiff, hsum.hasCompactSupport.sub hχ'.hasCompactSupport,
-      subset_univ _⟩
+  have hdiff : IsTest univ (fun x ↦ g x - χ x) := hsum.sub hχ'
   have hge : ∀ x, 0 ≤ g x - χ x := by
     intro x
     have hg0 : 0 ≤ g x := Finset.sum_nonneg fun p _ ↦ (hb.mem_Icc _).1
@@ -510,19 +478,49 @@ theorem leviMass_log_le_of_flat (n : ℕ) {ε : ℝ} (hε : 0 < ε) (r : ℝ) :
       (fun p _ ↦ (hb.mem_Icc _).1) (htfin.mem_toFinset.2 hp)
     linarith [(h01 x).2]
   have h := integral_log_norm_mul_levi_nonneg hT.differentiable h0 hdiff hge v
-  have hsubst : ∫ x, Real.log ‖T x‖ * levi (fun x ↦ g x - χ x) x v =
-      (∫ x, Real.log ‖T x‖ * levi g x v) - ∫ x, Real.log ‖T x‖ * levi χ x v := by
-    rw [← integral_sub (integrable_mul_levi_test hu hsum v) (integrable_mul_levi_test hu hχ' v)]
-    congr 1 with x
-    have h2 : ContDiffAt ℝ 2 g x := (contDiff_infty.1 hsum.contDiff 2).contDiffAt
-    have h2' : ContDiffAt ℝ 2 χ x := (contDiff_infty.1 hχ'.contDiff 2).contDiffAt
-    have he : (fun y ↦ g y - χ y) = fun y ↦ g y + (-1) * χ y := by funext y; ring
-    rw [he, levi_add h2 (contDiffAt_const.mul h2'), levi_const_mul _ h2']
-    ring
+  rw [integral_mul_levi_sub hu hsum hχ'] at h
   have hle : ∫ x, Real.log ‖T x‖ * levi g x v ≤ htfin.toFinset.card * C * ‖v‖ ^ 2 := by
     rw [hg, hsplit, mul_assoc, ← nsmul_eq_mul]
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦ hsmall T hT hflat (z + p) v
   linarith
+
+/-- Away from `W`, the difference of `avg k (log |T|)` and `(∫ k) log |T|` is plurisubharmonic, so
+it lies below its average against a second cut-off `k'`. -/
+private lemma avg_log_sub_le {T : Cn n → ℂ} (hT : IsDefining T) {r₁ r₂ s₁ s₂ : ℝ}
+    {k k' : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) (hk' : IsCutoff s₁ s₂ k') {z : Cn n}
+    (hne : ∀ x ∈ ball z s₂, T x ≠ 0) :
+    (avg k (fun x ↦ Real.log ‖T x‖) z + (-∫ ζ, k ζ) * Real.log ‖T z‖) * ∫ ζ, k' ζ ≤
+      avg k' (avg k fun x ↦ Real.log ‖T x‖) z -
+        (∫ ζ, k ζ) * avg k' (fun x ↦ Real.log ‖T x‖) z := by
+  set K := ∫ ζ, k ζ
+  set u : Cn n → ℝ := fun x ↦ Real.log ‖T x‖
+  have h0 := hT.exists_ne_zero
+  have hui : LocallyIntegrable u := locallyIntegrable_log_norm hT.differentiable h0
+  have hsm2 : ContDiff ℝ 2 (avg k u) := contDiff_infty.1 (contDiff_avg hk.isTest.to_univ hui) 2
+  have han (x : Cn n) : AnalyticAt ℂ T x :=
+    hT.differentiable.differentiableOn.analyticAt_of_finiteDimensional univ_mem
+  have hu2 : ∀ x ∈ ball z s₂, ContDiffAt ℝ 2 u x := fun x hx ↦
+    (((han x).contDiffAt.restrict_scalars ℝ).norm ℂ (hne x hx)).log
+      (norm_ne_zero_iff.2 (hne x hx))
+  set d : Cn n → ℝ := fun x ↦ avg k u x + (-K) * u x with hd
+  have hmean := mul_integral_le_of_levi_nonneg hk'.isCircledKernel (u := d) (z := z)
+    (fun x hx ↦ (hsm2.contDiffAt.add (contDiffAt_const.mul (hu2 x hx))).contDiffWithinAt)
+    fun x hx v ↦ by
+      rw [hd, levi_add hsm2.contDiffAt (contDiffAt_const.mul (hu2 x hx)),
+        levi_const_mul _ (hu2 x hx), levi_log_norm_eq_zero (han x) (hne x hx), mul_zero,
+        add_zero, levi_avg hk.isTest.to_univ hui]
+      exact integral_log_norm_mul_levi_nonneg hT.differentiable h0
+        (hk.isTest.comp_sub_univ x) (fun _ ↦ (hk.mem_Icc _).1) v
+  have hi1 : Integrable (fun ζ ↦ k' ζ * avg k u (z + ζ)) :=
+    hk'.isTest.integrable_mul_comp_add hsm2.continuous z
+  have hi2 : Integrable (fun ζ ↦ k' ζ * u (z + ζ)) :=
+    hk'.isTest.integrable_mul_comp_add_of_locallyIntegrable hui z
+  have hsplit : ∫ ζ, k' ζ * d (z + ζ) = avg k' (avg k u) z - K * avg k' u z := by
+    rw [avg, avg, ← integral_const_mul, ← integral_sub hi1 (hi2.const_mul K)]
+    congr 1 with ζ
+    simp only [hd]
+    ring
+  rwa [hsplit] at hmean
 
 /-- **Lemma 4.2 (a), (b).** The singularity `s = log |T| - (average of log |T|)` is `≤ 0`, and it is
 bounded below at distance `≥ η` from `W`, uniformly. -/
@@ -536,7 +534,7 @@ theorem singularity_bounds (n : ℕ) {ε r₁ r₂ η : ℝ} (hε : 0 < ε) (h�
   have hK : 0 < K := hk.integral_pos h₁
   obtain ⟨k', hk'⟩ := exists_isCutoff n (r₁ := η / 8) (r₂ := η / 4) (by positivity)
     (by linarith)
-  set K' := ∫ ζ, k' ζ with hK'def
+  set K' := ∫ ζ, k' ζ
   have hK' : 0 < K' := hk'.integral_pos (by positivity)
   obtain ⟨Cm, hCm, hmass⟩ := leviMass_log_le_of_flat n hε (η / 4)
   refine ⟨Cm / K' * r₂ ^ 2 * K, fun T hT hflat z hz ↦
@@ -546,10 +544,7 @@ theorem singularity_bounds (n : ℕ) {ε r₁ r₂ η : ℝ} (hε : 0 < ε) (h�
   have hui : LocallyIntegrable u := locallyIntegrable_log_norm hT.differentiable h0
   have hum : Measurable u :=
     Real.measurable_log.comp hT.differentiable.continuous.norm.measurable
-  have htest {g : Cn n → ℝ} {R : ℝ} (hg : IsTest (ball 0 R) g) : IsTest univ g :=
-    ⟨hg.contDiff, hg.hasCompactSupport, subset_univ _⟩
-  have hsm := contDiff_avg (htest hk.isTest) hui
-  have hsm' := contDiff_avg (htest hk'.isTest) hui
+  have hsm' := contDiff_avg hk'.isTest.to_univ hui
   set C₁ := Cm / K' with hC₁
   have hC₁0 : 0 ≤ C₁ := div_nonneg hCm hK'.le
   -- the average of `u` at the small scale has a bounded Levi form
@@ -577,50 +572,12 @@ theorem singularity_bounds (n : ℕ) {ε r₁ r₂ η : ℝ} (hε : 0 < ε) (h�
     refine h2.trans_eq ?_
     simp only [hu₁]
     field_simp
-  -- `avg k u / K - u` is plurisubharmonic near `z`
-  set d : Cn n → ℝ := fun x ↦ avg k u x + (-K) * u x with hd
   have hne : ∀ x ∈ ball z (η / 4), T x ≠ 0 := fun x hx h ↦ by
     rw [mem_ball, dist_comm] at hx
     exact absurd (hfar x h) (by linarith)
-  have han (x : Cn n) : AnalyticAt ℂ T x :=
-    hT.differentiable.differentiableOn.analyticAt_of_finiteDimensional univ_mem
-  have hu2 : ∀ x ∈ ball z (η / 4), ContDiffAt ℝ 2 u x := fun x hx ↦
-    (((han x).contDiffAt.restrict_scalars ℝ).norm ℂ (hne x hx)).log
-      (norm_ne_zero_iff.2 (hne x hx))
-  have hsm2 : ContDiff ℝ 2 (avg k u) := contDiff_infty.1 hsm 2
-  have hmean := mul_integral_le_of_levi_nonneg hk'.isCircledKernel (u := d) (z := z)
-    (fun x hx ↦ (hsm2.contDiffAt.add (contDiffAt_const.mul (hu2 x hx))).contDiffWithinAt)
-    fun x hx v ↦ by
-      rw [hd, levi_add hsm2.contDiffAt (contDiffAt_const.mul (hu2 x hx)),
-        levi_const_mul _ (hu2 x hx), levi_log_norm_eq_zero (han x) (hne x hx), mul_zero,
-        add_zero]
-      rw [levi_avg (htest hk.isTest) hui]
-      exact integral_log_norm_mul_levi_nonneg hT.differentiable h0
-        (χ := fun y ↦ k (y - x)) ⟨(isTest_comp_sub hk.isTest x).contDiff,
-          (isTest_comp_sub hk.isTest x).hasCompactSupport, subset_univ _⟩
-        (fun _ ↦ (hk.mem_Icc _).1) v
-  have hk'c := hk'.isTest.contDiff.continuous
-  have hi1 : Integrable (fun ζ ↦ k' ζ * avg k u (z + ζ)) :=
-    (hk'c.mul (hsm2.continuous.comp (continuous_const.add continuous_id))
-      ).integrable_of_hasCompactSupport hk'.isTest.hasCompactSupport.mul_right
-  have hi2 : Integrable (fun ζ ↦ k' ζ * u (z + ζ)) := by
-    have hi : Integrable (fun y ↦ k' (y - z) * u y) :=
-      hui.integrable_smul_left_of_hasCompactSupport (g := fun y ↦ k' (y - z))
-        (hk'c.comp (continuous_id.sub continuous_const))
-        (hk'.isTest.hasCompactSupport.comp_homeomorph (Homeomorph.subRight z))
-    have hi' := hi.comp_add_left z
-    simp only [add_sub_cancel_left] at hi'
-    exact hi'
-  have hsplit : ∫ ζ, k' ζ * d (z + ζ) = avg k' (avg k u) z - K * avg k' u z := by
-    rw [avg, avg, ← integral_const_mul, ← integral_sub hi1 (hi2.const_mul K)]
-    congr 1 with ζ
-    simp only [hd]
-    ring
+  have hmean := avg_log_sub_le hT hk hk' hne
   change avg k u z ≤ u z * K + C₁ * r₂ ^ 2 * K
-  rw [hsplit, ← hK'def] at hmean
-  have h : d z * K' ≤ C₁ * r₂ ^ 2 * K * K' := by linarith
-  have h' := le_of_mul_le_mul_right h hK'
-  simp only [hd] at h'
-  linarith
+  have h : (avg k u z + (-K) * u z) * K' ≤ C₁ * r₂ ^ 2 * K * K' := by linarith
+  linarith [le_of_mul_le_mul_right h hK']
 
 end FH

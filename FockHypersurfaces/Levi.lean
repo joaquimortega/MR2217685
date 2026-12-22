@@ -37,12 +37,14 @@ theorem levi_eq_re_leviForm (u : Cn n → ℝ) (z v : Cn n) :
     levi u z v = (TauCeti.leviForm u z v v).re := by
   simp [levi]
 
+/-- The Levi form is additive on `C²` functions. -/
 theorem levi_add {u w : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z) (hw : ContDiffAt ℝ 2 w z)
     (v : Cn n) : levi (fun x ↦ u x + w x) z v = levi u z v + levi w z v := by
   rw [levi_eq_re_leviForm, levi_eq_re_leviForm, levi_eq_re_leviForm,
     show (fun x ↦ u x + w x) = u + w from rfl, TauCeti.leviForm_add hu hw]
   simp
 
+/-- The Levi form commutes with multiplication by a real constant. -/
 theorem levi_const_mul (a : ℝ) {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z) (v : Cn n) :
     levi (fun x ↦ a * u x) z v = a * levi u z v := by
   have h0 : iteratedDeriv 2 (fun y : ℝ ↦ a * y) (u z) = 0 := by
@@ -53,6 +55,7 @@ theorem levi_const_mul (a : ℝ) {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt 
     from rfl, TauCeti.leviForm_scalar_comp_apply hm hu, h0]
   simp
 
+/-- The Levi form is quadratic in the direction: `levi u z (c • v) = ‖c‖² levi u z v`. -/
 theorem levi_smul {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z) (c : ℂ) (v : Cn n) :
     levi u z (c • v) = ‖c‖ ^ 2 * levi u z v := by
   rw [levi_eq_re_leviForm, levi_eq_re_leviForm]
@@ -73,22 +76,26 @@ private theorem fderiv_fderiv_norm_sub_sq (a z x y : Cn n) :
   rw [h1, h3.fderiv]
   exact two_nsmul _ |>.trans (two_mul _).symm
 
+/-- The Levi form of `‖x - a‖²` is `‖v‖²`. -/
 theorem levi_norm_sub_sq (a z v : Cn n) : levi (fun x ↦ ‖x - a‖ ^ 2) z v = ‖v‖ ^ 2 := by
   rw [levi, fderiv_fderiv_norm_sub_sq, fderiv_fderiv_norm_sub_sq, real_inner_self_eq_norm_sq,
     real_inner_self_eq_norm_sq, norm_smul, norm_I, one_mul]
   ring
 
+/-- Chain rule for the Levi form under composition with a holomorphic map. -/
 theorem levi_comp_analyticAt {k : ℕ} {u : Cn n → ℝ} {h : Cn k → Cn n} {x : Cn k}
     (hu : ContDiffAt ℝ 2 u (h x)) (hh : AnalyticAt ℂ h x) (v : Cn k) :
     levi (fun y ↦ u (h y)) x v = levi u (h x) (fderiv ℂ h x v) := by
   rw [levi_eq_re_leviForm, levi_eq_re_leviForm, show (fun y ↦ u (h y)) = u ∘ h from rfl,
     TauCeti.leviForm_comp_apply hu hh.contDiffAt]
 
+/-- The real part of a holomorphic function has vanishing Levi form. -/
 theorem levi_re_eq_zero {H : Cn n → ℂ} {z : Cn n} (hH : AnalyticAt ℂ H z) (v : Cn n) :
     levi (fun x ↦ (H x).re) z v = 0 := by
   rw [levi_eq_re_leviForm, TauCeti.leviForm_re_eq_zero hH.contDiffAt]
   simp
 
+/-- `log |F|` has vanishing Levi form where the holomorphic function `F` is not zero. -/
 theorem levi_log_norm_eq_zero {F : Cn n → ℂ} {z : Cn n} (hF : AnalyticAt ℂ F z) (h0 : F z ≠ 0)
     (v : Cn n) : levi (fun x ↦ Real.log ‖F x‖) z v = 0 := by
   have : (fun x ↦ Real.log ‖F x‖) = (2⁻¹ : ℝ) • fun x ↦ Real.log (‖F x‖ ^ 2) := by
@@ -155,6 +162,7 @@ theorem levi_half_log_nonneg {F : Cn n → ℂ} {z : Cn n} (hF : AnalyticAt ℂ 
     TauCeti.leviForm_comp_apply (contDiff_half_log hδ).contDiffAt hF.contDiffAt]
   exact re_leviForm_half_log_nonneg hδ _ _
 
+/-- The exponential of a function with nonnegative Levi form has nonnegative Levi form. -/
 theorem levi_exp_nonneg {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z) {v : Cn n}
     (h : 0 ≤ levi u z v) : 0 ≤ levi (fun x ↦ Real.exp (u x)) z v := by
   rw [levi_eq_re_leviForm] at h ⊢
@@ -187,10 +195,16 @@ private theorem exists_smooth_eq_one_nhds {U K : Set (Cn n)} (hU : IsOpen U) (hK
   exact ⟨f, f.contMDiff.contDiff, hK.cthickening.of_isClosed_subset (isClosed_tsupport _) hsupp,
     hsupp.trans hδU, hf1⟩
 
-private theorem levi_eq_zero_of_notMem_tsupport {χ : Cn n → ℝ} {z v : Cn n}
-    (hz : z ∉ tsupport χ) : levi χ z v = 0 := by
+/-- The Levi form of `χ` vanishes off the topological support of `χ`. -/
+theorem levi_eq_zero_of_notMem_tsupport {χ : Cn n → ℝ} {z v : Cn n} (hz : z ∉ tsupport χ) :
+    levi χ z v = 0 := by
   have h : χ =ᶠ[𝓝 z] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 hz
   simp [levi, h.fderiv.fderiv_eq]
+
+/-- The Levi form of a compactly supported function has compact support. -/
+theorem hasCompactSupport_levi_apply {χ : Cn n → ℝ} (hχ : HasCompactSupport χ) (v : Cn n) :
+    HasCompactSupport fun z ↦ levi χ z v :=
+  .intro hχ fun _ ↦ levi_eq_zero_of_notMem_tsupport
 
 private theorem continuous_fderiv_fderiv_apply {f : Cn n → ℝ} (hf : ContDiff ℝ 2 f)
     (a b : Cn n) : Continuous fun z ↦ fderiv ℝ (fderiv ℝ f) z a b :=
@@ -382,9 +396,6 @@ private theorem hasDerivAt_cexp_mul_I (θ : ℝ) :
   have := ((hasDerivAt_id θ).ofReal_comp.mul_const I).cexp
   simpa [mul_comm] using this
 
-private theorem continuous_circle (r : ℝ) : Continuous fun θ : ℝ ↦ r • cexp (θ * I) := by
-  fun_prop
-
 /-- The flux identity: `(r m'(r))' = r ∫ Δw ≥ 0` for the circle means `m` of `w`. -/
 private theorem circle_flux_nonneg {w : ℂ → ℝ} {ρ r : ℝ} (hr : r ∈ Ioo (-ρ) ρ) (h0 : 0 ≤ r)
     (hw1 : ContDiffOn ℝ 1 (fderiv ℝ w) (ball 0 ρ))
@@ -397,10 +408,9 @@ private theorem circle_flux_nonneg {w : ℂ → ℝ} {ρ r : ℝ} (hr : r ∈ Io
   have hec : Continuous fun θ : ℝ ↦ cexp (θ * I) := by fun_prop
   have kI : Continuous fun θ : ℝ ↦ I * cexp (θ * I) := continuous_const.mul hec
   have k1 : Continuous fun θ : ℝ ↦ fderiv ℝ w (r • cexp (θ * I)) :=
-    hw1.continuousOn.comp_continuous (continuous_circle r) hin
+    hw1.continuousOn.comp_continuous (by fun_prop) hin
   have k2 : Continuous fun θ : ℝ ↦ fderiv ℝ (fderiv ℝ w) (r • cexp (θ * I)) :=
-    (hw1.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).comp_continuous
-      (continuous_circle r) hin
+    (hw1.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).comp_continuous (by fun_prop) hin
   have i1 : Continuous fun θ : ℝ ↦ fderiv ℝ w (r • cexp (θ * I)) (cexp (θ * I)) :=
     k1.clm_apply hec
   have i2 : Continuous fun θ : ℝ ↦
@@ -550,6 +560,7 @@ structure IsCutoff (r₁ r₂ : ℝ) (k : Cn n → ℝ) : Prop where
   eq_one : ∀ ζ ∈ closedBall (0 : Cn n) r₁, k ζ = 1
   circled : ∀ c : ℂ, ‖c‖ = 1 → ∀ ζ, k (c • ζ) = k ζ
 
+/-- Smooth circled cut-off functions exist for any radii `0 < r₁ < r₂`. -/
 theorem exists_isCutoff (n : ℕ) {r₁ r₂ : ℝ} (h₁ : 0 < r₁) (h₂ : r₁ < r₂) :
     ∃ k : Cn n → ℝ, IsCutoff r₁ r₂ k := by
   have h₁' : r₁ < (r₁ + r₂) / 2 := by linarith
@@ -575,11 +586,13 @@ theorem exists_isCutoff (n : ℕ) {r₁ r₂ : ℝ} (h₁ : 0 < r₁) (h₂ : r�
     nlinarith [norm_nonneg ζ]
   · simp [k, norm_smul, hc]
 
+/-- A circled cut-off function is a circled averaging kernel. -/
 theorem IsCutoff.isCircledKernel {r₁ r₂ : ℝ} {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) :
     IsCircledKernel r₂ k := by
   exact ⟨hk.isTest.contDiff.continuous, fun ζ ↦ (hk.mem_Icc ζ).1, hk.isTest.hasCompactSupport,
     hk.isTest.tsupport_subset, hk.circled⟩
 
+/-- A circled cut-off function has positive integral. -/
 theorem IsCutoff.integral_pos {r₁ r₂ : ℝ} (h₁ : 0 < r₁) {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) :
     0 < ∫ ζ, k ζ := by
   have h0 : k 0 = 1 := hk.eq_one 0 (by simpa using h₁.le)

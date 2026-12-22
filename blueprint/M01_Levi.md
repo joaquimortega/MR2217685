@@ -22,3 +22,13 @@ Paper: used silently.
 11. **weighted_le_of_circle**: same function with `p = 1` and `x - z = t v`, so (8) gives the mean over the circle, `‖x - z‖² = ‖v‖²` there; let `δ → 0`. If `M < 0` the inequality is still what the proof gives.
 12. **Cut-offs.** Mathlib's `ContDiffBump` on a general space is built from an arbitrary choice and cannot be shown to be circled. **exists_isCutoff**: with `r' = (r₁+r₂)/2` take
    `k ζ = Real.smoothTransition ((r'² - ‖ζ‖²)/(r'² - r₁²))`: smooth, a function of `‖ζ‖`, `= 1` for `‖ζ‖ ≤ r₁`, `= 0` for `‖ζ‖ ≥ r'`. **isCircledKernel**: direct. **integral_pos**: `k ≥ 1_{B(0,r₁)}`. Use these kernels wherever a radial bump is needed (M02, M03, M10).
+
+## Implementation notes
+The plan above is the original one; the final proofs differ as follows.
+* Items 1, 3, 5, 6 use Tau Ceti's Levi form: `levi_log_norm_eq_zero` is `leviForm_log_norm_sq_eq_zero` halved (no branch of `log`),
+  `levi_exp_nonneg` is `le_re_leviForm_scalar_comp_apply_self`, `levi_nonpos_of_isLocalMax` is `re_leviForm_nonpos_of_isLocalMax`.
+* Item 4: `levi_half_log_nonneg` composes a direct computation on `ℂ` (`re_leviForm_half_log_nonneg`) with `F`.
+* Item 7: two integrations by parts in one direction (`integral_mul_fderiv_fderiv`), after multiplying `u` by a cut-off.
+* Item 8 does not use a maximum principle: the circle mean `m(r)` is differentiated under the integral and `(r m'(r))' = r ∫ Δw ≥ 0`
+  (`circle_flux_nonneg`, `le_of_circle_means`).
+* `levi_eq_zero_of_notMem_tsupport` and `hasCompactSupport_levi_apply` are public, for use in other modules.

@@ -91,11 +91,7 @@ private lemma analyticAt_graphMap {x : Cn m} (hx : x ∈ ball (0 : Cn m) ρ) :
     AnalyticAt ℂ (graphMap c) x := by
   have hγ : AnalyticAt ℂ c.γ x :=
     c.differentiableOn.analyticAt_of_finiteDimensional (isOpen_ball.mem_nhds hx)
-  let L : Cn m × ℂ →L[ℂ] Cn (m + 1) :=
-    (c.A.toContinuousLinearEquiv : WithLp 2 (Cn m × ℂ) →L[ℂ] Cn (m + 1)).comp
-      ((WithLp.prodContinuousLinearEquiv 2 ℂ (Cn m) ℂ).symm :
-        Cn m × ℂ →L[ℂ] WithLp 2 (Cn m × ℂ))
-  exact analyticAt_const.add ((L.analyticAt _).comp (analyticAt_id.prod hγ))
+  exact analyticAt_const.add (((coordsCLM c.A).analyticAt _).comp (analyticAt_id.prod hγ))
 
 /-- The inverse of the graph map does not increase distances, hence not Hausdorff measures. -/
 private lemma hausdorffMeasure_le_image_graphMap {d : ℝ} (hd : 0 ≤ d) (E : Set (Cn m)) :
@@ -226,15 +222,16 @@ private lemma ofReal_le_lintegral_ball (k : ℕ) {R M p : ℝ} (hR : 0 < R) (hM 
         ENNReal.ofReal_mul (by positivity)
     _ ≤ _ := mul_le_mul_right hint _
 
+/-- In dimension zero there is no hypersurface. -/
+private lemma zeroSet_eq_empty_of_dim_zero {T : Cn 0 → ℂ} (hT : IsDefining T) : zeroSet T = ∅ :=
+  eq_empty_of_forall_notMem fun x hx ↦ hT.fderiv_ne_zero x hx (Subsingleton.elim _ _)
+
 /-- **Proposition 3.2 (B).** The area of `W ∩ B(z, R)` is bounded uniformly in `z`. -/
 theorem area_ball_le (n : ℕ) {ε : ℝ} (hε : 0 < ε) (R : ℝ) :
     ∃ C : ℝ≥0, ∀ T : Cn n → ℂ, IsDefining T → IsUniformlyFlat ε T →
       ∀ z, area T (ball z R) ≤ C := by
   obtain _ | m := n
-  · refine ⟨0, fun T hT _ z ↦ ?_⟩
-    have h : zeroSet T = ∅ := eq_empty_of_forall_notMem fun x hx ↦
-      hT.fderiv_ne_zero x hx (Subsingleton.elim _ _)
-    simp [area, h]
+  · exact ⟨0, fun T hT _ z ↦ by simp [area, zeroSet_eq_empty_of_dim_zero hT]⟩
   set ρ : ℝ := min (ε / 16) (1 / 4)
   have hρ : 0 < ρ := lt_min (by positivity) (by norm_num)
   obtain ⟨t, -, htfin, hcov⟩ := finite_cover_balls_of_compact
@@ -271,6 +268,13 @@ theorem area_ball_le (n : ℕ) {ε : ℝ} (hε : 0 < ε) (R : ℝ) :
     _ ≤ ∑ _c ∈ htfin.toFinset, a := Finset.sum_le_sum fun c _ ↦ hpiece c
     _ = htfin.toFinset.card * a := by rw [Finset.sum_const, nsmul_eq_mul]
 
+/-- The area measure of a uniformly flat hypersurface is locally finite. -/
+theorem isLocallyFiniteMeasure_area {ε : ℝ} (hε : 0 < ε) {T : Cn n → ℂ} (hT : IsDefining T)
+    (hflat : IsUniformlyFlat ε T) : IsLocallyFiniteMeasure (area T) := by
+  obtain ⟨N, hN⟩ := area_ball_le n hε 1
+  exact ⟨fun z ↦
+    ⟨ball z 1, ball_mem_nhds z one_pos, (hN T hT hflat z).trans_lt ENNReal.coe_lt_top⟩⟩
+
 /-- Inequality (8) of the paper: the weighted sub-mean value inequality on `W`. -/
 theorem trace_submean (n : ℕ) {ε M p : ℝ} (hε : 0 < ε) (hp : 0 < p) :
     ∃ C : ℝ≥0, ∀ T : Cn n → ℂ, IsDefining T → IsUniformlyFlat ε T →
@@ -289,15 +293,10 @@ theorem trace_submean (n : ℕ) {ε M p : ℝ} (hε : 0 < ε) (hp : 0 < p) :
   refine ⟨C * K, fun T hT hflat φ hφ hφM f hf w hw ↦ ?_⟩
   obtain ⟨c⟩ := nonempty_graphChart hT hflat hw (ρ := ρ) (min_le_left _ _)
   have han (x) (hx : x ∈ ball (0 : Cn m) ρ) := analyticAt_graphMap c hx
-  have hf' : DifferentiableOn ℂ (fun x ↦ f (graphMap c x)) (ball 0 ρ) := by
-    intro x hx
-    obtain ⟨F, hF, hFf⟩ := hf _ (graphMap_mem_zeroSet c hx)
-    have hev : (fun y ↦ f (graphMap c y)) =ᶠ[𝓝 x] fun y ↦ F (graphMap c y) := by
-      filter_upwards [(han x hx).continuousAt.eventually hFf, isOpen_ball.mem_nhds hx]
-        with y hy hyρ
-      exact (hy (graphMap_mem_zeroSet c hyρ)).symm
-    exact ((hF.differentiableAt.comp x (han x hx).differentiableAt).congr_of_eventuallyEq
-      hev).differentiableWithinAt
+  have hf' : DifferentiableOn ℂ (fun x ↦ f (graphMap c x)) (ball 0 ρ) :=
+    fun x hx ↦ (hf.differentiableAt_comp (han x hx).differentiableAt <|
+      eventually_of_mem (isOpen_ball.mem_nhds hx) fun _ ↦ graphMap_mem_zeroSet c
+      ).differentiableWithinAt
   have hφ' : ContDiffOn ℝ 2 (fun x ↦ φ (graphMap c x)) (ball 0 ρ) := fun x hx ↦
     (hφ.contDiffAt.comp x ((han x hx).contDiffAt.restrict_scalars ℝ)).contDiffWithinAt
   have hlevi : ∀ x ∈ ball (0 : Cn m) ρ, ∀ v,
@@ -320,15 +319,9 @@ theorem trace_submean (n : ℕ) {ε M p : ℝ} (hε : 0 < ε) (hp : 0 < p) :
     have : ρ ≤ 1 / 4 := min_le_right _ _
     linarith
   set h : Cn (m + 1) → ℝ≥0∞ := fun z ↦ ENNReal.ofReal ((‖f z‖ * Real.exp (-φ z)) ^ p)
-  have hcont : ContinuousOn f (zeroSet T) := by
-    intro v hv
-    obtain ⟨F, hF, hFf⟩ := hf v hv
-    refine hF.continuousAt.continuousWithinAt.congr_of_eventuallyEq ?_ (hFf.self_of_nhds hv).symm
-    filter_upwards [nhdsWithin_le_nhds hFf, self_mem_nhdsWithin] with y hy hyW
-    exact (hy hyW).symm
   have hh : AEMeasurable h ((μH[((2 * m : ℕ) : ℝ)]).restrict (zeroSet T ∩ ball w 1)) := by
     have hf1 : AEMeasurable f ((μH[((2 * m : ℕ) : ℝ)]).restrict (zeroSet T ∩ ball w 1)) :=
-      (hcont.aemeasurable (isClosed_zeroSet hT).measurableSet).mono_measure
+      (hf.continuousOn.aemeasurable hT.isClosed_zeroSet.measurableSet).mono_measure
         (Measure.restrict_mono inter_subset_left le_rfl)
     have hφm : Measurable φ := hφ.continuous.measurable
     exact ((hf1.norm.mul hφm.neg.exp.aemeasurable).pow_const p).ennreal_ofReal
@@ -338,7 +331,6 @@ theorem trace_submean (n : ℕ) {ε M p : ℝ} (hε : 0 < ε) (hp : 0 < p) :
     mul_assoc]
   exact h0.trans (mul_le_mul_right (lintegral_graphMap_le c hK hsub hh) _)
 
-
 /-- **Corollary 6.2.** The restriction to `W` is bounded from `BF^p_φ(ℂⁿ)` to `bf^p_φ(W)`. -/
 theorem lintegral_area_le (n : ℕ) {ε M p : ℝ} (hε : 0 < ε) (hp : 0 < p) :
     ∃ C : ℝ≥0, ∀ T : Cn n → ℂ, IsDefining T → IsUniformlyFlat ε T →
@@ -347,10 +339,7 @@ theorem lintegral_area_le (n : ℕ) {ε M p : ℝ} (hε : 0 < ε) (hp : 0 < p) :
         ∫⁻ z, ENNReal.ofReal ((‖F z‖ * Real.exp (-φ z)) ^ p) ∂area T ≤
           C * ∫⁻ z, ENNReal.ofReal ((‖F z‖ * Real.exp (-φ z)) ^ p) := by
   obtain _ | m := n
-  · refine ⟨0, fun T hT _ φ _ _ F _ ↦ ?_⟩
-    have h : zeroSet T = ∅ := eq_empty_of_forall_notMem fun x hx ↦
-      hT.fderiv_ne_zero x hx (Subsingleton.elim _ _)
-    simp [area, h]
+  · exact ⟨0, fun T hT _ φ _ _ F _ ↦ by simp [area, zeroSet_eq_empty_of_dim_zero hT]⟩
   have hM' : (0 : ℝ) ≤ max M 0 := le_max_right _ _
   obtain ⟨C, hC⟩ := ofReal_le_lintegral_ball (m + 1) one_pos hM' hp
   obtain ⟨N, hN⟩ := area_ball_le (m + 1) hε 1
@@ -363,8 +352,7 @@ theorem lintegral_area_le (n : ℕ) {ε M p : ℝ} (hε : 0 < ε) (hp : 0 < p) :
   have hpt (z) : G z ≤ C * ∫⁻ x in ball z 1, G x :=
     hC F φ z hF.differentiableOn hφ.contDiffOn fun x _ v ↦
       (hφM x v).trans (by gcongr; exact le_max_left _ _)
-  have : IsLocallyFiniteMeasure (area T) := ⟨fun z ↦
-    ⟨ball z 1, ball_mem_nhds z one_pos, (hN T hT hflat z).trans_lt ENNReal.coe_lt_top⟩⟩
+  have := isLocallyFiniteMeasure_area hε hT hflat
   set S : Set (Cn (m + 1) × Cn (m + 1)) := {q | dist q.2 q.1 < 1}
   have hS : MeasurableSet S :=
     (isOpen_lt (continuous_snd.dist continuous_fst) continuous_const).measurableSet

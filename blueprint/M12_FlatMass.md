@@ -17,3 +17,5 @@ Depends on: M11, M09. `n = 0` trivial; `n = m+1`. `u = log|T|`.
   `B(z, η/4)`, where `u = log |T|` is smooth; `u₂ - u ≥ 0` a.e. is not needed.
 * Instance search for derivatives on `WithLp 2 (Cn m × ℂ)` and for `fderiv (fderiv χ)` on
   `Cn n` times out; these steps are done in lemmas stated for general spaces.
+* `IsDefining.exists_ne_zero` and `IsDefining.ae_ne_zero` are stated here and reused in M13.
+* In the chart, `q z ≠ 0` is the private lemma `quotient_ne_zero`; the plurisubharmonicity step of `singularity_bounds` is `avg_log_sub_le`.

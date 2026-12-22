@@ -189,6 +189,7 @@ private theorem integrableOn_ball_and_volume (hF : Differentiable ℂ F) {z : Cn
     refine measure_mono_null (fun ζ hζ ↦ ?_) hae
     exact fun h ↦ h hζ.2 hζ.1
 
+/-- `log |F|` is locally integrable if the entire function `F` is not identically zero. -/
 theorem locallyIntegrable_log_norm (hF : Differentiable ℂ F) (h0 : ∃ z, F z ≠ 0) :
     LocallyIntegrable (fun z ↦ Real.log ‖F z‖) := by
   obtain ⟨z, hz⟩ := h0
@@ -196,6 +197,7 @@ theorem locallyIntegrable_log_norm (hF : Differentiable ℂ F) (h0 : ∃ z, F z 
   obtain ⟨R, hR, hKR⟩ := hK.isBounded.subset_ball_lt 0 z
   exact (integrableOn_ball_and_volume hF hz hR).1.mono_set hKR
 
+/-- The zero set of an entire function which is not identically zero is a null set. -/
 theorem volume_zeroSet (hF : Differentiable ℂ F) (h0 : ∃ z, F z ≠ 0) :
     volume (zeroSet F) = 0 := by
   obtain ⟨z, hz⟩ := h0
@@ -239,11 +241,8 @@ theorem integral_log_norm_mul_levi_nonneg (hF : Differentiable ℂ F) (h0 : ∃ 
     {χ : Cn n → ℝ} (hχ : IsTest univ χ) (hχ0 : ∀ z, 0 ≤ χ z) (v : Cn n) :
     0 ≤ ∫ z, Real.log ‖F z‖ * levi χ z v := by
   have hχ2 : ContDiff ℝ 2 χ := hχ.contDiff.of_le (by norm_cast)
-  have hc : HasCompactSupport fun z ↦ levi χ z v := by
-    refine .intro hχ.hasCompactSupport fun z hz ↦ ?_
-    have h : χ =ᶠ[𝓝 z] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 hz
-    simp [levi, h.fderiv.fderiv_eq]
-  refine ge_of_tendsto' (tendsto_integral_logReg_mul hF h0 (continuous_levi hχ2 v) hc) fun m ↦ ?_
+  refine ge_of_tendsto' (tendsto_integral_logReg_mul hF h0 (continuous_levi hχ2 v)
+    (hasCompactSupport_levi_apply hχ.hasCompactSupport v)) fun m ↦ ?_
   have hd : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
   rw [integral_mul_levi isOpen_univ (contDiff_logReg hF hd).contDiffOn hχ]
   exact integral_nonneg fun z ↦ mul_nonneg (levi_logReg_nonneg hF hd z v) (hχ0 z)
@@ -262,6 +261,7 @@ theorem integral_log_norm_mul_levi_eq_zero {U : Set (Cn n)} (hU : IsOpen U)
   · simp [levi_log_norm_eq_zero (ha z hz) (h0 z hz)]
   · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hz (hχ.tsupport_subset h)]
 
+/-- Sub-mean value inequality for `log |F|` and a circled kernel, at a point with `F z ≠ 0`. -/
 theorem log_norm_mul_integral_le (hF : Differentiable ℂ F) {z : Cn n} (hz : F z ≠ 0) {R : ℝ}
     {k : Cn n → ℝ} (hk : IsCircledKernel R k) :
     Real.log ‖F z‖ * ∫ ζ, k ζ ≤ ∫ ζ, k ζ * Real.log ‖F (z + ζ)‖ := by

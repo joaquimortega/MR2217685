@@ -237,6 +237,86 @@ private theorem integral_log_add_le {c C ρ : ℝ} {T : Cn n → ℂ} {φ Λ : C
   rw [integral_add (integrable_const _) hφi, integral_const, probReal_univ, one_smul] at h1
   exact h1.trans (add_le_add le_rfl (h.integral_le x))
 
+/-- The estimate of `norm_le_of_isDominating` with `log |G|` replaced by `log √(|G|² + τ²)`: the
+maximum of `Λ + ∫ log √(|G|² + τ²) - φ - (c/2) ‖z - z₀‖²` over `B̄(z₀, R - ρ)` is attained on the
+boundary. -/
+private theorem log_norm_sub_le_of_isDominating {c C ρ : ℝ} {T : Cn n → ℂ} {φ Λ : Cn n → ℝ}
+    {μ : Measure (Cn n)} (h : IsDominating c C ρ T φ Λ μ) (hT : Differentiable ℂ T)
+    {G : Cn n → ℂ} (hG : Differentiable ℂ G) {τ A B R : ℝ} (hτ : 0 < τ) (hA : 0 < A)
+    (hB0 : 0 ≤ B) (hRρ : 0 < R - ρ) {z₀ : Cn n} (hQ0 : T z₀ * G z₀ ≠ 0)
+    (hQ : ∀ z ∈ closedBall z₀ R, ‖T z * G z‖ * Real.exp (-φ z) ≤ A)
+    (hTB : ∀ z ∈ closedBall z₀ R, ‖T z‖ * Real.exp (-φ z) ≤ B) :
+    Real.log ‖T z₀ * G z₀‖ - φ z₀ ≤ Real.log (A + τ * B) + (C - c / 2 * (R - ρ) ^ 2) := by
+  have := h.isProbabilityMeasure
+  have hφ := h.contDiff_weight.continuous
+  set g : Cn n → ℝ := fun x ↦ Real.log (‖G x‖ ^ 2 + τ ^ 2) / 2 with hg
+  have hpos (x : Cn n) : 0 < ‖G x‖ ^ 2 + τ ^ 2 := by positivity
+  have han (x : Cn n) : AnalyticAt ℂ G x :=
+    hG.differentiableOn.analyticAt_of_finiteDimensional (s := univ) univ_mem
+  have hgd : ContDiff ℝ 2 g := by
+    have h1 : ContDiff ℝ 2 G := hG.contDiff_of_finiteDimensional.restrict_scalars ℝ
+    exact (((h1.norm_sq ℂ).add contDiff_const).log fun x ↦ (hpos x).ne').div_const _
+  have hg0 (x v : Cn n) : 0 ≤ levi g x v := levi_half_log_nonneg (han x) hτ v
+  obtain ⟨hP, hPl⟩ := contDiff_levi_integral_comp_add h.ae_mem hgd hg0
+  set P : Cn n → ℝ := fun z ↦ ∫ ζ, g (z + ζ) ∂μ
+  set U : Cn n → ℝ := fun z ↦ Λ z + P z + -1 * φ z + -(c / 2) * ‖z - z₀‖ ^ 2 with hU
+  have hsum (z : Cn n) : Λ z + P z = ∫ ζ, (Real.log ‖T (z + ζ)‖ + g (z + ζ)) ∂μ := by
+    rw [h.eq_integral, integral_add (h.integrable z)
+      (integrable_comp_add_of_ae_mem_closedBall h.ae_mem hgd.continuous z)]
+  have hUc : Continuous U :=
+    (((h.contDiff_log.continuous.add hP.continuous).add (continuous_const.mul hφ)).add
+      (by fun_prop))
+  have hmax (z : Cn n) : ¬ IsLocalMax U z := by
+    intro hm
+    obtain ⟨v, hv, hlev⟩ := h.exists_levi z
+    have h1 : ContDiffAt ℝ 2 (fun x ↦ Λ x + P x) z :=
+      h.contDiff_log.contDiffAt.add hP.contDiffAt
+    have h2 : ContDiffAt ℝ 2 (fun x ↦ Λ x + P x + -1 * φ x) z :=
+      h1.add (contDiffAt_const.mul h.contDiff_weight.contDiffAt)
+    have h3 := levi_nonpos_of_isLocalMax
+      (h2.add (contDiffAt_const.mul (contDiff_norm_sub_sq z₀).contDiffAt)) hm v
+    rw [levi_add_const_mul_norm_sub_sq h2,
+      levi_add h1 (contDiffAt_const.mul h.contDiff_weight.contDiffAt),
+      levi_add h.contDiff_log.contDiffAt hP.contDiffAt,
+      levi_const_mul (-1) h.contDiff_weight.contDiffAt, hv] at h3
+    have := hPl z v
+    have := h.pos
+    linarith
+  obtain ⟨x, hx, hxmax⟩ := (isCompact_closedBall z₀ (R - ρ)).exists_isMaxOn
+    ⟨z₀, mem_closedBall_self hRρ.le⟩ hUc.continuousOn
+  have hxs : ‖x - z₀‖ = R - ρ := by
+    rw [mem_closedBall, dist_eq_norm] at hx
+    refine hx.antisymm (not_lt.1 fun hlt ↦ hmax x (hxmax.isLocalMax ?_))
+    refine mem_of_superset (isOpen_ball.mem_nhds ?_) ball_subset_closedBall
+    rwa [mem_ball, dist_eq_norm]
+  have hlow : Real.log ‖T z₀ * G z₀‖ - φ z₀ ≤ U z₀ := by
+    have h1 := log_norm_le_integral_circled h.ae_mem h.circled hT hG (h.ae_ne_zero z₀)
+      (h.integrable z₀) hQ0 hgd.continuous fun y hy ↦ by
+        have h2 : Real.log (‖G y‖ ^ 2) ≤ Real.log (‖G y‖ ^ 2 + τ ^ 2) :=
+          Real.log_le_log (pow_pos (norm_pos_iff.2 hy) 2)
+            (le_add_of_nonneg_right (sq_nonneg _))
+        rw [Real.log_pow, Nat.cast_ofNat] at h2
+        simp only [hg]
+        linarith
+    rw [← hsum] at h1
+    simp only [hU, sub_self, norm_zero]
+    linarith
+  have hup : U x ≤ Real.log (A + τ * B) + (C - c / 2 * (R - ρ) ^ 2) := by
+    have h1 := integral_log_add_le h hgd.continuous hτ hA hB0 (z₀ := z₀) (R := R) (x := x)
+      (by linarith) hQ hTB hg
+    rw [← hsum] at h1
+    simp only [hU, hxs]
+    linarith
+  exact hlow.trans ((hxmax (mem_closedBall_self hRρ.le)).trans hup)
+
+/-- The radius `ρ` in the domination hypothesis is nonnegative. -/
+private lemma radius_nonneg_of_isDominating {c C ρ : ℝ} {T : Cn n → ℂ} {φ Λ : Cn n → ℝ}
+    {μ : Measure (Cn n)} (h : IsDominating c C ρ T φ Λ μ) : 0 ≤ ρ := by
+  have := h.isProbabilityMeasure
+  obtain ⟨ζ, hζ⟩ := h.ae_mem.exists
+  rw [mem_closedBall_zero_iff] at hζ
+  exact (norm_nonneg ζ).trans hζ
+
 /-- The maximum principle: if `Q = T G` is bounded by `A e^φ` on `B(z₀, R)` and the averages of
 `log |T|` dominate `φ`, then `Q` is small at `z₀` when `R` is large. -/
 theorem norm_le_of_isDominating {c C ρ : ℝ} {T : Cn n → ℂ} {φ Λ : Cn n → ℝ}
@@ -244,7 +324,6 @@ theorem norm_le_of_isDominating {c C ρ : ℝ} {T : Cn n → ℂ} {φ Λ : Cn n 
     {G : Cn n → ℂ} (hG : Differentiable ℂ G) {A R : ℝ} (hA : 0 < A) (hR : ρ < R)
     {z₀ : Cn n} (hQ : ∀ z ∈ closedBall z₀ R, ‖T z * G z‖ * Real.exp (-φ z) ≤ A) :
     ‖T z₀ * G z₀‖ * Real.exp (-φ z₀) ≤ A * Real.exp (C - c / 2 * (R - ρ) ^ 2) := by
-  have := h.isProbabilityMeasure
   have hrhs : 0 ≤ A * Real.exp (C - c / 2 * (R - ρ) ^ 2) := by positivity
   by_cases hQ0 : T z₀ * G z₀ = 0
   · simpa [hQ0] using hrhs
@@ -253,80 +332,13 @@ theorem norm_le_of_isDominating {c C ρ : ℝ} {T : Cn n → ℂ} {φ Λ : Cn n 
   have hRρ : 0 < R - ρ := sub_pos.2 hR
   obtain ⟨B, hB⟩ := (isCompact_closedBall z₀ R).exists_bound_of_continuousOn
     (f := fun x ↦ ‖T x‖ * Real.exp (-φ x)) (by fun_prop)
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB z₀ (mem_closedBall_self (by
-    have h1 := h.ae_mem.exists
-    obtain ⟨ζ, hζ⟩ := h1
-    rw [mem_closedBall_zero_iff] at hζ
-    linarith [norm_nonneg ζ])))
-  -- the estimate with the regularisation parameter `τ`
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans
+    (hB z₀ (mem_closedBall_self ((radius_nonneg_of_isDominating h).trans hR.le)))
+  -- the estimate with the regularisation parameter `τ`, then let `τ → 0`
   have key : ∀ τ > 0, Real.log ‖T z₀ * G z₀‖ - φ z₀ ≤
-      Real.log (A + τ * B) + (C - c / 2 * (R - ρ) ^ 2) := by
-    intro τ hτ
-    set g : Cn n → ℝ := fun x ↦ Real.log (‖G x‖ ^ 2 + τ ^ 2) / 2 with hg
-    have hpos (x : Cn n) : 0 < ‖G x‖ ^ 2 + τ ^ 2 := by positivity
-    have hgd : ContDiff ℝ 2 g := by
-      have h1 : ContDiff ℝ 2 G := by
-        refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-        exact (hG.differentiableOn.analyticAt_of_finiteDimensional
-          (s := univ) univ_mem).contDiffAt.restrict_scalars ℝ
-      exact (((h1.norm_sq ℂ).add contDiff_const).log fun x ↦ (hpos x).ne').div_const _
-    have hg0 (x v : Cn n) : 0 ≤ levi g x v :=
-      levi_half_log_nonneg (hG.differentiableOn.analyticAt_of_finiteDimensional
-        (s := univ) univ_mem) hτ v
-    obtain ⟨hP, hPl⟩ := contDiff_levi_integral_comp_add h.ae_mem hgd hg0
-    set P : Cn n → ℝ := fun z ↦ ∫ ζ, g (z + ζ) ∂μ
-    set U : Cn n → ℝ := fun z ↦ Λ z + P z + -1 * φ z + -(c / 2) * ‖z - z₀‖ ^ 2 with hU
-    have hsum (z : Cn n) : Λ z + P z = ∫ ζ, (Real.log ‖T (z + ζ)‖ + g (z + ζ)) ∂μ := by
-      rw [h.eq_integral, integral_add (h.integrable z)
-        (integrable_comp_add_of_ae_mem_closedBall h.ae_mem hgd.continuous z)]
-    have hUc : Continuous U :=
-      (((h.contDiff_log.continuous.add hP.continuous).add (continuous_const.mul hφ)).add
-        (by fun_prop))
-    have hmax (z : Cn n) : ¬ IsLocalMax U z := by
-      intro hm
-      obtain ⟨v, hv, hlev⟩ := h.exists_levi z
-      have hsq : ContDiffAt ℝ 2 (fun x : Cn n ↦ ‖x - z₀‖ ^ 2) z :=
-        ((contDiff_id.sub contDiff_const).norm_sq ℂ).contDiffAt
-      have h1 : ContDiffAt ℝ 2 (fun x ↦ Λ x + P x) z :=
-        h.contDiff_log.contDiffAt.add hP.contDiffAt
-      have h2 : ContDiffAt ℝ 2 (fun x ↦ Λ x + P x + -1 * φ x) z :=
-        h1.add (contDiffAt_const.mul h.contDiff_weight.contDiffAt)
-      have h3 := levi_nonpos_of_isLocalMax (h2.add (contDiffAt_const.mul hsq)) hm v
-      rw [levi_add h2 (contDiffAt_const.mul hsq), levi_add h1
-        (contDiffAt_const.mul h.contDiff_weight.contDiffAt),
-        levi_add h.contDiff_log.contDiffAt hP.contDiffAt,
-        levi_const_mul (-1) h.contDiff_weight.contDiffAt, levi_const_mul _ hsq,
-        levi_norm_sub_sq, hv] at h3
-      have := hPl z v
-      have := h.pos
-      linarith
-    obtain ⟨x, hx, hxmax⟩ := (isCompact_closedBall z₀ (R - ρ)).exists_isMaxOn
-      ⟨z₀, mem_closedBall_self hRρ.le⟩ hUc.continuousOn
-    have hxs : ‖x - z₀‖ = R - ρ := by
-      rw [mem_closedBall, dist_eq_norm] at hx
-      refine hx.antisymm (not_lt.1 fun hlt ↦ hmax x (hxmax.isLocalMax ?_))
-      refine mem_of_superset (isOpen_ball.mem_nhds ?_) ball_subset_closedBall
-      rwa [mem_ball, dist_eq_norm]
-    have hlow : Real.log ‖T z₀ * G z₀‖ - φ z₀ ≤ U z₀ := by
-      have h1 := log_norm_le_integral_circled h.ae_mem h.circled hT hG (h.ae_ne_zero z₀)
-        (h.integrable z₀) hQ0 hgd.continuous fun y hy ↦ by
-          have h2 : Real.log (‖G y‖ ^ 2) ≤ Real.log (‖G y‖ ^ 2 + τ ^ 2) :=
-            Real.log_le_log (pow_pos (norm_pos_iff.2 hy) 2)
-              (le_add_of_nonneg_right (sq_nonneg _))
-          rw [Real.log_pow, Nat.cast_ofNat] at h2
-          simp only [hg]
-          linarith
-      rw [← hsum] at h1
-      simp only [hU, sub_self, norm_zero]
-      linarith
-    have hup : U x ≤ Real.log (A + τ * B) + (C - c / 2 * (R - ρ) ^ 2) := by
-      have h1 := integral_log_add_le h hgd.continuous hτ hA hB0 (z₀ := z₀) (R := R) (x := x)
-        (by linarith) hQ (fun y hy ↦ (Real.le_norm_self _).trans (hB y hy)) hg
-      rw [← hsum] at h1
-      simp only [hU, hxs]
-      linarith
-    exact hlow.trans ((hxmax (mem_closedBall_self hRρ.le)).trans hup)
-  -- let `τ → 0`
+      Real.log (A + τ * B) + (C - c / 2 * (R - ρ) ^ 2) := fun τ hτ ↦
+    log_norm_sub_le_of_isDominating h hT hG hτ hA hB0 hRρ hQ0 hQ
+      fun y hy ↦ (Real.le_norm_self _).trans (hB y hy)
   have hlim : Tendsto (fun τ ↦ Real.log (A + τ * B) + (C - c / 2 * (R - ρ) ^ 2)) (𝓝[>] 0)
       (𝓝 (Real.log A + (C - c / 2 * (R - ρ) ^ 2))) := by
     have h1 : ContinuousAt (fun τ ↦ Real.log (A + τ * B)) 0 :=
@@ -357,12 +369,12 @@ private theorem exists_small_extension {m M ε N CW : ℝ} {CE : ℝ≥0}
     ∃ E : Cn n → ℂ, Differentiable ℂ E ∧ (∀ z ∈ zeroSet T, E z = F z) ∧
       ∀ z, ‖E z‖ * Real.exp (-(φ z + N * ‖z - z₀‖ ^ 2)) ≤ CE * s := by
   set V := volume.real (ball (0 : Cn n) 1) with hV
-  have hV0 : 0 < V := ENNReal.toReal_pos (measure_ball_pos _ _ one_pos).ne' measure_ball_lt_top.ne
+  have hV0 : 0 < V := volume_real_ball_pos one_pos
   set ψ : Cn n → ℝ := fun z ↦ φ z + N * ‖z - z₀‖ ^ 2 with hψ
   have hψw : IsWeight (m + N) (M + N) ψ := hφ.add_mul_norm_sub_sq hmN0 z₀
   have htr : traceNorm ψ ⊤ T F ≤ ENNReal.ofReal s := by
     refine le_trans ?_ hts
-    rw [traceNorm, traceNorm, ite_eq_left rfl, ite_eq_left rfl]
+    rw [traceNorm_top, traceNorm_top]
     refine iSup₂_mono fun z _ ↦ ENNReal.ofReal_le_ofReal ?_
     gcongr
     exact le_add_of_nonneg_right (by positivity)
@@ -384,11 +396,52 @@ private theorem exists_small_extension {m M ε N CW : ℝ} {CE : ℝ≥0}
   have hEb (z : Cn n) : ‖E z‖ * Real.exp (-ψ z) ≤ CE * s := by
     have h1 : ENNReal.ofReal (‖E z‖ * Real.exp (-ψ z)) ≤ ENNReal.ofReal (CE * s) := by
       rw [ENNReal.ofReal_mul CE.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-      refine le_trans ?_ (hEn.trans (mul_le_mul_right htr _))
-      rw [fockNorm, ite_eq_left rfl]
-      exact le_iSup (fun z ↦ ENNReal.ofReal (‖E z‖ * Real.exp (-ψ z))) z
+      exact (ofReal_le_fockNorm_top ψ E z).trans (hEn.trans (mul_le_mul_right htr _))
     exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg CE.coe_nonneg hs0)).1 h1
   exact ⟨E, hEd, hEF, hEb⟩
+
+/-- A radius at which the gain of `norm_le_of_isDominating` is smaller than `1 / 8`. -/
+private lemma exists_radius_exp_lt {c : ℝ} (hc : 0 < c) (C ρ : ℝ) :
+    ∃ R, ρ < R ∧ 8 * Real.exp (C - c / 2 * (R - ρ) ^ 2) < 1 := by
+  refine ⟨ρ + √(2 * (|C| + 8) / c), lt_add_of_pos_right _ (Real.sqrt_pos.2 (by positivity)), ?_⟩
+  have h1 : c / 2 * (ρ + √(2 * (|C| + 8) / c) - ρ) ^ 2 = |C| + 8 := by
+    rw [add_sub_cancel_left, Real.sq_sqrt (by positivity)]
+    field_simp
+  have h2 : Real.exp (C - c / 2 * (ρ + √(2 * (|C| + 8) / c) - ρ) ^ 2) ≤ Real.exp (-8) :=
+    Real.exp_le_exp.2 (by rw [h1]; linarith [le_abs_self C])
+  have h3 : 8 * Real.exp (-8) < 1 := by
+    rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_one (Real.exp_pos _)]
+    linarith [Real.add_one_le_exp 8]
+  linarith
+
+/-- The contradiction in the proof of `fockNorm_top_le`: `F` cannot agree on `W` with an entire
+function which is small on a large ball centred where `F` is large. -/
+private lemma not_exists_small_extension {c C ρ R S : ℝ} {T : Cn n → ℂ} {φ Λ : Cn n → ℝ}
+    {μ : Measure (Cn n)} (h : IsDominating c C ρ T φ Λ μ) (hT : IsDefining T)
+    {F E : Cn n → ℂ} (hF : Differentiable ℂ F) (hE : Differentiable ℂ E)
+    (hEF : ∀ z ∈ zeroSet T, E z = F z) (hS : 0 < S)
+    (hFS : ∀ z, ‖F z‖ * Real.exp (-φ z) ≤ S) {z₀ : Cn n}
+    (hz₀ : S / 2 < ‖F z₀‖ * Real.exp (-φ z₀)) (hR : ρ < R)
+    (hsmall : 8 * Real.exp (C - c / 2 * (R - ρ) ^ 2) < 1)
+    (hES : ∀ z ∈ closedBall z₀ R, ‖E z‖ * Real.exp (-φ z) ≤ S / 4) : False := by
+  obtain ⟨G, hG, hGQ⟩ := exists_eq_mul hT isOpen_univ (Q := fun z ↦ F z - E z)
+    (hF.sub hE).differentiableOn fun z _ hz ↦ by simp [hEF z hz]
+  rw [differentiableOn_univ] at hG
+  have hQ (z : Cn n) : T z * G z = F z - E z := (hGQ z (mem_univ z)).symm
+  have h1 := norm_le_of_isDominating h hT.differentiable hG (A := 2 * S) (by positivity) hR
+    (z₀ := z₀) fun z hz ↦ by
+      rw [hQ]
+      refine (mul_le_mul_of_nonneg_right (norm_sub_le _ _) (Real.exp_pos _).le).trans ?_
+      rw [add_mul]
+      linarith [hFS z, hES z hz]
+  have h2 : S / 4 ≤ ‖T z₀ * G z₀‖ * Real.exp (-φ z₀) := by
+    rw [hQ]
+    have h3 := mul_le_mul_of_nonneg_right (norm_sub_norm_le (F z₀) (E z₀))
+      (Real.exp_pos (-φ z₀)).le
+    rw [sub_mul] at h3
+    linarith [hES z₀ (mem_closedBall_self ((radius_nonneg_of_isDominating h).trans hR.le))]
+  have h4 := mul_lt_mul_of_pos_left hsmall hS
+  linarith
 
 /-- Sampling in the uniform norm, with a constant depending only on the parameters. -/
 theorem fockNorm_top_le (n : ℕ) {m M ε c C ρ : ℝ} (hε : 0 < ε) (hc : 0 < c) :
@@ -397,7 +450,7 @@ theorem fockNorm_top_le (n : ℕ) {m M ε c C ρ : ℝ} (hε : 0 < ε) (hc : 0 <
       ∀ F : Cn n → ℂ, MemFock φ ∞ F → fockNorm φ ∞ F ≤ K * traceNorm φ ∞ T F := by
   obtain ⟨CW, hCW0, hCW⟩ := leviMass_log_le_of_flat n hε 1
   set V := volume.real (ball (0 : Cn n) 1)
-  have hV0 : 0 < V := ENNReal.toReal_pos (measure_ball_pos _ _ one_pos).ne' measure_ball_lt_top.ne
+  have hV0 : 0 < V := volume_real_ball_pos one_pos
   set N : ℝ := |m| + 2 * CW / V + 1
   have hN0 : 0 ≤ N := by positivity
   have hmN : 2 * CW / V ≤ m + N := by
@@ -409,18 +462,7 @@ theorem fockNorm_top_le (n : ℕ) {m M ε c C ρ : ℝ} (hε : 0 < ε) (hc : 0 <
     linarith
   obtain ⟨CE, hCE⟩ := exists_extension n (m := m + N) (M := M + N) hε one_pos
     (show (0 : ℝ) < 1 / 2 by norm_num) ENNReal.top_ne_zero
-  set R : ℝ := ρ + √(2 * (|C| + 8) / c) with hR
-  have hRρ : ρ < R := lt_add_of_pos_right _ (Real.sqrt_pos.2 (by positivity))
-  have hsmall : 8 * Real.exp (C - c / 2 * (R - ρ) ^ 2) < 1 := by
-    have h1 : c / 2 * (R - ρ) ^ 2 = |C| + 8 := by
-      rw [hR, add_sub_cancel_left, Real.sq_sqrt (by positivity)]
-      field_simp
-    have h2 : Real.exp (C - c / 2 * (R - ρ) ^ 2) ≤ Real.exp (-8) :=
-      Real.exp_le_exp.2 (by rw [h1]; linarith [le_abs_self C])
-    have h3 : 8 * Real.exp (-8) < 1 := by
-      rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_one (Real.exp_pos _)]
-      linarith [Real.add_one_le_exp 8]
-    linarith
+  obtain ⟨R, hRρ, hsmall⟩ := exists_radius_exp_lt hc C ρ
   set K : ℝ≥0 := 4 * (CE + 1) * (Real.exp (N * R ^ 2)).toNNReal with hK
   have hKr : (K : ℝ) = 4 * (CE + 1) * Real.exp (N * R ^ 2) := by
     simp [hK, (Real.exp_pos _).le]
@@ -429,17 +471,13 @@ theorem fockNorm_top_le (n : ℕ) {m M ε c C ρ : ℝ} (hε : 0 < ε) (hc : 0 <
   set S := (fockNorm φ ⊤ F).toReal
   set s := (traceNorm φ ⊤ T F).toReal
   have hFS : fockNorm φ ⊤ F = ENNReal.ofReal S := (ENNReal.ofReal_toReal hFfin.ne).symm
-  have htle : traceNorm φ ⊤ T F ≤ fockNorm φ ⊤ F := by
-    rw [traceNorm, fockNorm, ite_eq_left rfl, ite_eq_left rfl]
-    exact iSup₂_le fun z _ ↦ le_iSup (fun z ↦ ENNReal.ofReal (‖F z‖ * Real.exp (-φ z))) z
-  have htfin : traceNorm φ ⊤ T F ≠ ⊤ := (htle.trans_lt hFfin).ne
+  have htfin : traceNorm φ ⊤ T F ≠ ⊤ :=
+    ((traceNorm_top_le_fockNorm_top φ T F).trans_lt hFfin).ne
   have hts : traceNorm φ ⊤ T F = ENNReal.ofReal s := (ENNReal.ofReal_toReal htfin).symm
   have hs0 : 0 ≤ s := ENNReal.toReal_nonneg
   have hS0 : 0 ≤ S := ENNReal.toReal_nonneg
-  have hFle (z : Cn n) : ‖F z‖ * Real.exp (-φ z) ≤ S := by
-    refine (ENNReal.ofReal_le_ofReal_iff hS0).1 (hFS ▸ ?_)
-    rw [fockNorm, ite_eq_left rfl]
-    exact le_iSup (fun z ↦ ENNReal.ofReal (‖F z‖ * Real.exp (-φ z))) z
+  have hFle (z : Cn n) : ‖F z‖ * Real.exp (-φ z) ≤ S :=
+    (ENNReal.ofReal_le_ofReal_iff hS0).1 (hFS ▸ ofReal_le_fockNorm_top φ F z)
   suffices h : S ≤ K * s by
     rw [hFS, hts, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg]
     exact ENNReal.ofReal_le_ofReal h
@@ -449,7 +487,7 @@ theorem fockNorm_top_le (n : ℕ) {m M ε c C ρ : ℝ} (hε : 0 < ε) (hc : 0 <
   obtain ⟨z₀, hz₀⟩ : ∃ z₀, S / 2 < ‖F z₀‖ * Real.exp (-φ z₀) := by
     have h1 : ENNReal.ofReal (S / 2) < fockNorm φ ⊤ F := by
       rw [hFS, ENNReal.ofReal_lt_ofReal_iff hSpos]; linarith
-    rw [fockNorm, ite_eq_left rfl, lt_iSup_iff] at h1
+    rw [fockNorm_top, lt_iSup_iff] at h1
     obtain ⟨z₀, h2⟩ := h1
     exact ⟨z₀, (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)).1 h2⟩
   obtain ⟨E, hEd, hEF, hEb⟩ := exists_small_extension hCW hCE hN0 hmN0 hmN hφ hT hflat hFd
@@ -458,38 +496,14 @@ theorem fockNorm_top_le (n : ℕ) {m M ε c C ρ : ℝ} (hε : 0 < ε) (hc : 0 <
     have h1 : 0 ≤ s * Real.exp (N * R ^ 2) := by positivity
     rw [hKr] at hcon
     nlinarith
-  have hEball : ∀ z ∈ closedBall z₀ R, ‖E z‖ * Real.exp (-φ z) ≤ S / 4 := by
-    intro z hz
-    rw [mem_closedBall, dist_eq_norm] at hz
-    have h1 : ‖E z‖ * Real.exp (-φ z) =
-        ‖E z‖ * Real.exp (-(φ z + N * ‖z - z₀‖ ^ 2)) * Real.exp (N * ‖z - z₀‖ ^ 2) := by
-      rw [mul_assoc, ← Real.exp_add]; congr 2; ring
-    rw [h1]
-    refine le_trans (mul_le_mul (hEb z) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
-      (mul_nonneg CE.coe_nonneg hs0)) hsmallE
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hz 2) hN0
-  obtain ⟨G, hG, hGQ⟩ := exists_eq_mul hT isOpen_univ (Q := fun z ↦ F z - E z)
-    (hFd.sub hEd).differentiableOn fun z _ hz ↦ by simp [hEF z hz]
-  rw [differentiableOn_univ] at hG
-  have hQ (z : Cn n) : T z * G z = F z - E z := (hGQ z (mem_univ z)).symm
-  have hR0 : 0 ≤ R := by
-    have := hdom.isProbabilityMeasure
-    obtain ⟨ζ, hζ⟩ := hdom.ae_mem.exists
-    rw [mem_closedBall_zero_iff] at hζ
-    linarith [norm_nonneg ζ]
-  have h1 := norm_le_of_isDominating hdom hT.differentiable hG (A := 2 * S) (by positivity) hRρ
-    (z₀ := z₀) fun z hz ↦ by
-      rw [hQ]
-      refine (mul_le_mul_of_nonneg_right (norm_sub_le _ _) (Real.exp_pos _).le).trans ?_
-      rw [add_mul]
-      linarith [hFle z, hEball z hz]
-  have h2 : S / 4 ≤ ‖T z₀ * G z₀‖ * Real.exp (-φ z₀) := by
-    rw [hQ]
-    have h3 := mul_le_mul_of_nonneg_right (norm_sub_norm_le (F z₀) (E z₀))
-      (Real.exp_pos (-φ z₀)).le
-    rw [sub_mul] at h3
-    linarith [hEball z₀ (mem_closedBall_self hR0)]
-  have h4 := mul_lt_mul_of_pos_left hsmall hSpos
-  linarith
+  refine not_exists_small_extension hdom hT hFd hEd hEF hSpos hFle hz₀ hRρ hsmall fun z hz ↦ ?_
+  rw [mem_closedBall, dist_eq_norm] at hz
+  have h1 : ‖E z‖ * Real.exp (-φ z) =
+      ‖E z‖ * Real.exp (-(φ z + N * ‖z - z₀‖ ^ 2)) * Real.exp (N * ‖z - z₀‖ ^ 2) := by
+    rw [mul_assoc, ← Real.exp_add]; congr 2; ring
+  rw [h1]
+  refine le_trans (mul_le_mul (hEb z) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
+    (mul_nonneg CE.coe_nonneg hs0)) hsmallE
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hz 2) hN0
 
 end FH

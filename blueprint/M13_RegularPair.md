@@ -16,3 +16,4 @@ Depends on: M12. `V(r) = vol B(0,r)`.
   dimensions. `M` is replaced by `max M 0` (no sign of `M` is known when `n = 0`).
 * In `exists_isDominating` one takes `C = C₁ = max M 0 * r₂²`, from `|φ` averaged `- φ| ≤ C₁`;
   no sub-mean value inequality is needed for `integral_le`.
+* The domination hypothesis for the measure with density `k / ∫ k` is checked in `isDominating_kernelMeasure`.

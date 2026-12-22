@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockHypersurfaces.Kernel
+public import FockHypersurfaces.Flat
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 
 /-!
@@ -23,18 +24,6 @@ namespace FH
 
 variable {n : ℕ} {T f : Cn n → ℂ} {φ ψ : Cn n → ℝ}
 
-theorem IsDefining.isClosed_zeroSet (hT : IsDefining T) : IsClosed (zeroSet T) :=
-  isClosed_eq hT.differentiable.continuous continuous_const
-
-/-- A holomorphic function on `W` is continuous on `W`. -/
-theorem IsHolomorphicOn.continuousOn (hf : IsHolomorphicOn T f) : ContinuousOn f (zeroSet T) := by
-  intro w hw
-  obtain ⟨F, hF, he⟩ := hf w hw
-  refine (hF.continuousAt.continuousWithinAt (s := zeroSet T)).congr_of_eventuallyEq ?_
-    (he.self_of_nhds hw).symm
-  filter_upwards [mem_nhdsWithin_of_mem_nhds he, self_mem_nhdsWithin] with z h1 h2
-  exact (h1 h2).symm
-
 /-- The weighted trace of a holomorphic function on `W` is a.e. strongly measurable. -/
 theorem IsHolomorphicOn.aestronglyMeasurable (hT : IsDefining T) (hf : IsHolomorphicOn T f)
     (hφ : Continuous φ) :
@@ -42,6 +31,7 @@ theorem IsHolomorphicOn.aestronglyMeasurable (hT : IsDefining T) (hf : IsHolomor
   (hf.continuousOn.norm.mul (Real.continuous_exp.comp hφ.neg).continuousOn).aestronglyMeasurable
     hT.isClosed_zeroSet.measurableSet
 
+/-- An entire function is holomorphic on every hypersurface. -/
 theorem isHolomorphicOn_of_differentiable {F : Cn n → ℂ} (hF : Differentiable ℂ F) :
     IsHolomorphicOn T F := by
   exact fun w _ ↦ ⟨F, hF.differentiableOn.analyticAt_of_finiteDimensional univ_mem,
@@ -56,6 +46,7 @@ private lemma eLpNorm_rpow_toReal {μ : Measure (Cn n)} {p : ℝ≥0∞} (hp : p
   congr 1 with z
   rw [Real.eNorm_eq_ofReal (h0 z), ENNReal.ofReal_rpow_of_nonneg (h0 z) hq.le]
 
+/-- The `p`-th power of the norm of `BF^p_φ`, `p < ∞`, is an integral. -/
 theorem fockNorm_rpow {p : ℝ≥0∞} (hp : p ≠ 0) (hp' : p ≠ ⊤) {F : Cn n → ℂ} (hF : Continuous F)
     (hφ : Continuous φ) :
     fockNorm φ p F ^ p.toReal =
@@ -65,12 +56,35 @@ theorem fockNorm_rpow {p : ℝ≥0∞} (hp : p ≠ 0) (hp' : p ≠ ⊤) {F : Cn 
     (hF.norm.mul (Real.continuous_exp.comp hφ.neg)).aestronglyMeasurable
     fun z ↦ by positivity
 
+/-- The `p`-th power of the norm of `bf^p_φ(W)`, `p < ∞`, is an integral over `W`. -/
 theorem traceNorm_rpow {p : ℝ≥0∞} (hp : p ≠ 0) (hp' : p ≠ ⊤) (hT : IsDefining T)
     (hf : IsHolomorphicOn T f) (hφ : Continuous φ) :
     traceNorm φ p T f ^ p.toReal =
       ∫⁻ z, ENNReal.ofReal ((‖f z‖ * Real.exp (-φ z)) ^ p.toReal) ∂area T := by
   rw [traceNorm, ite_eq_right hp']
   exact eLpNorm_rpow_toReal hp hp' (hf.aestronglyMeasurable hT hφ) fun z ↦ by positivity
+
+/-- The norm of `BF^∞_φ` is a supremum. -/
+theorem fockNorm_top (φ : Cn n → ℝ) (F : Cn n → ℂ) :
+    fockNorm φ ⊤ F = ⨆ z, ENNReal.ofReal (‖F z‖ * Real.exp (-φ z)) :=
+  ite_eq_left rfl
+
+/-- A weighted value of `F` is at most its norm in `BF^∞_φ`. -/
+theorem ofReal_le_fockNorm_top (φ : Cn n → ℝ) (F : Cn n → ℂ) (z : Cn n) :
+    ENNReal.ofReal (‖F z‖ * Real.exp (-φ z)) ≤ fockNorm φ ⊤ F := by
+  rw [fockNorm_top]
+  exact le_iSup (fun z ↦ ENNReal.ofReal (‖F z‖ * Real.exp (-φ z))) z
+
+/-- The norm of `bf^∞_φ(W)` is a supremum over `W`. -/
+theorem traceNorm_top (φ : Cn n → ℝ) (T f : Cn n → ℂ) :
+    traceNorm φ ⊤ T f = ⨆ z ∈ zeroSet T, ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) :=
+  ite_eq_left rfl
+
+/-- For `p = ∞` the trace inequality holds with constant `1`. -/
+theorem traceNorm_top_le_fockNorm_top (φ : Cn n → ℝ) (T F : Cn n → ℂ) :
+    traceNorm φ ⊤ T F ≤ fockNorm φ ⊤ F := by
+  rw [traceNorm_top]
+  exact iSup₂_le fun z _ ↦ ofReal_le_fockNorm_top φ F z
 
 private lemma weighted_le_of_abs_sub_le {C a : ℝ} (ha : 0 ≤ a) {x y : ℝ} (h : |x - y| ≤ C) :
     a * Real.exp (-x) ≤ Real.exp C * (a * Real.exp (-y)) := by
@@ -111,6 +125,7 @@ theorem fockNorm_le_of_abs_sub_le {C : ℝ} (hφ : Continuous φ) (hψ : Continu
       (fun _ ↦ mul_nonneg (norm_nonneg _) (Real.exp_pos _).le) (Real.exp_pos C).le
       fun z ↦ weighted_le_of_abs_sub_le (norm_nonneg (F z)) (h z)
 
+/-- Weights at bounded distance have equivalent trace norms. -/
 theorem traceNorm_le_of_abs_sub_le {C : ℝ} (hφ : Continuous φ) (hψ : Continuous ψ)
     (h : ∀ z, |φ z - ψ z| ≤ C) (hT : IsDefining T) (hf : IsHolomorphicOn T f) (p : ℝ≥0∞) :
     traceNorm φ p T f ≤ ENNReal.ofReal (Real.exp C) * traceNorm ψ p T f := by
@@ -142,16 +157,13 @@ private lemma nonneg_of_integral_mul_test {g : Cn n → ℝ} (hg : Continuous g)
     (hg.continuousAt.eventually_lt_const hlt)
   obtain ⟨k, hk⟩ := exists_isCutoff n (half_pos hr) (half_lt_self hr)
   set χ : Cn n → ℝ := fun x ↦ k (x - z₀)
-  have ht : IsTest univ χ :=
-    ⟨hk.isTest.contDiff.comp (contDiff_id.sub contDiff_const),
-      hk.isTest.hasCompactSupport.comp_homeomorph (Homeomorph.subRight z₀), subset_univ _⟩
+  have ht : IsTest univ χ := hk.isTest.comp_sub_univ z₀
   have h0 (x : Cn n) : 0 ≤ χ x := (hk.mem_Icc _).1
   have hle (x : Cn n) : 0 ≤ -(g x * χ x) := by
     by_cases hx : χ x = 0
     · simp [hx]
-    have hx' : x - z₀ ∈ ball (0 : Cn n) r :=
-      hk.isTest.tsupport_subset (subset_tsupport k hx)
-    have hgx : g x < 0 := hball x (by rwa [mem_ball, dist_eq_norm, ← mem_ball_zero_iff])
+    have hgx : g x < 0 := hball x (by
+      rw [mem_ball, dist_eq_norm]; exact hk.norm_lt_of_ne_zero hx)
     exact neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hgx.le (h0 x))
   have h1 : χ z₀ = 1 := hk.eq_one _ (by simp [(half_pos hr).le])
   have hpos : 0 < ∫ x, -(g x * χ x) :=
@@ -200,25 +212,20 @@ theorem isWeight_iff_of_contDiff {m M : ℝ} (hφ : ContDiff ℝ 2 φ) :
         (integrable_mul_test continuous_const hχ)
         fun z ↦ mul_le_mul_of_nonneg_right (h z v).2 (h0 z)
 
+/-- Adding `N ‖z - z₀‖²` to a weight shifts both bounds by `N`. -/
 theorem IsWeight.add_mul_norm_sub_sq {m M N : ℝ} (hφ : IsWeight m M φ) (hN : 0 < m + N)
     (z₀ : Cn n) : IsWeight (m + N) (M + N) (fun z ↦ φ z + N * ‖z - z₀‖ ^ 2) := by
   set q : Cn n → ℝ := fun z ↦ ‖z - z₀‖ ^ 2 with hq
-  have hq2 : ContDiff ℝ 2 q := (contDiff_id.sub contDiff_const).norm_sq ℂ
+  have hq2 : ContDiff ℝ 2 q := contDiff_norm_sub_sq z₀
   have key (χ : Cn n → ℝ) (hχ : IsTest univ χ) (v : Cn n) :
       ∫ z, (φ z + N * q z) * levi χ z v =
         (∫ z, φ z * levi χ z v) + N * (‖v‖ ^ 2 * ∫ z, χ z) := by
-    have hlc : Continuous (fun z ↦ levi χ z v) :=
-      continuous_levi (contDiff_infty.1 hχ.contDiff 2) v
-    have hls : HasCompactSupport (fun z ↦ levi χ z v) := by
-      refine HasCompactSupport.intro (hχ.hasCompactSupport.fderiv ℝ |>.fderiv ℝ) fun x hx ↦ ?_
-      simp [levi, image_eq_zero_of_notMem_tsupport hx]
-    have hint {g : Cn n → ℝ} (hg : Continuous g) : Integrable (fun z ↦ g z * levi χ z v) :=
-      (hg.mul hlc).integrable_of_hasCompactSupport hls.mul_left
     have h1 : ∫ z, q z * levi χ z v = ‖v‖ ^ 2 * ∫ z, χ z := by
       rw [integral_mul_levi isOpen_univ hq2.contDiffOn hχ v, ← integral_const_mul]
       simp_rw [hq, levi_norm_sub_sq]
-    rw [← h1, ← integral_const_mul, ← integral_add (hint hφ.continuous)
-      ((hint hq2.continuous).const_mul N)]
+    rw [← h1, ← integral_const_mul, ← integral_add
+      (integrable_mul_levi hφ.continuous.locallyIntegrable hχ v)
+      ((integrable_mul_levi hq2.continuous.locallyIntegrable hχ v).const_mul N)]
     congr 1 with z
     ring
   refine ⟨hφ.continuous.add (continuous_const.mul hq2.continuous), hN,

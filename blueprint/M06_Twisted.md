@@ -8,3 +8,8 @@ Let `H = L²(e^{-φ})`, `A ⊂ H` the subspace of (classes of) entire functions.
 3. Put `U = u e^{-η}`. `∫|U|²e^{-ψ} = ∫|u|²e^{-φ-η} < ∞`. For entire `h` with `∫|h|²e^{-ψ} < ∞` we have `h ∈ H` (`ψ ≤ φ`) and `∫ U h̄ e^{-ψ} = ∫ u h̄ e^{-φ} = 0`. `G := ∂̄U = (g - u ∂̄η)e^{-η}` is smooth, closed, and in `L²(e^{-ψ})`. Let `V` be the solution of `∂̄V = G`
    given by `hormander` for `ψ`, `c/2`. `U - V` is entire and in `L²(e^{-ψ})`, so `U ⊥ U - V` and `‖U‖ ≤ ‖V‖`. Hence `∫|u|²e^{-φ-η} ≤ (2/c)∫|g - u∂̄η|²e^{-φ-η} ≤ (4/c)∫|g|²e^{-φ-η} + (4/c)(κ²/4)∫|u|²e^{-φ-η}`, and `(4/c)(κ²/4) ≤ 1/4`. Subtract the last term (finite):
    `C = 16/(3c)`. Since `u` does not depend on `z₀`, this is the statement.
+
+## Implementation notes
+* The subspace of the classes `h e^{-φ/2}`, `h` entire, lives in unweighted `L²` as the orthogonal complement of the functions
+  `conj (∂̄χ / e^{-φ/2})` (`exists_entire_subspace`), so it is closed by construction and Weyl's lemma identifies its elements.
+* The constants are `κ = min c (√c / 2)` and `C = 16/(3c)`; the only bound on the weight used is `levi q ≤ ‖v‖²/2` (`sqrt_weight`).

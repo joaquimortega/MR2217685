@@ -8,3 +8,8 @@ Let `λ_{jk}(z) = ∂ⱼ∂̄ₖφ(z)`; `|∑λ_{jk}aⱼb̄ₖ| ≤ M'‖a‖‖
 3. `G₁ = φ - m - a` is entire. `∂̄(m̄) = conj(∂m) = β`, so `G₂ = m̄ - a` is entire. Then `φ = G₁ + a + m = G₁ + a + conj G₂ + ā`, and taking real parts `φ = Re(G₁ + G₂) + 2 Re a`. Put `H = G₁ + G₂`, `q = φ - Re H = 2 Re a`.
 4. `|levi q| = |levi φ| ≤ M‖v‖²`, and `∫_{B(0,2)}|q| ≤ C`. For `z ∈ B(0,1)`, M01(9) for `±q + M‖x - z‖²` and a fixed circled kernel supported in `B(0,1)`: `|q(z)|∫k ≤ ∫kζ(|q(z+ζ)| + M) ≤ C`.
 Notes. Without coordinates `m(z) = ∫₀¹ (∂̄φ)(tz)(z) dt`. If `M < 0` replace it by `max M 0`.
+
+## Implementation notes
+* The primitive `m(z) = ∫₀¹ (∂̄φ)(tz)(z) dt` satisfies `2 Re m = φ - φ(0)`, so only `F = conj m` is used (`exists_primitive`):
+  if `∂̄a = ∂̄F` then `H = φ(0) + 2 (F - a)` is entire and `φ - Re H = 2 Re a`. There is no second entire function `G₂`.
+* The polarisation bound is `abs_polar_le`; the bound on `‖∂̄F‖` is `M‖z‖`.

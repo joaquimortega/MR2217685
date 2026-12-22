@@ -8,5 +8,11 @@ Depends on: Defs, `TauCeti…Wirtinger.WholeSpace` (`conjWirtingerDeriv`, `exist
 3. **norm_sq_antilinear, contDiff_antilinear, isClosedForm_dbar** (proved in the scaffold): the interface for M05, M06, M07, M15, which all have to produce a smooth closed `g : Cn n → (Cn n →L⋆[ℂ] ℂ)`.
 
 ## Implementation notes
-Weyl's lemma does not use mollifiers here: `∫ u ∂̄χ = 0` gives that `u` is weakly harmonic (`Δφ = 2 ∑ⱼ ∂̄ⱼ(2∂ⱼφ)`), so the harmonic Weyl lemma of Tau Ceti
-(`WeaklyHarmonicOn.exists_harmonicOnNhd_ae_eq`) gives a `C²` representative `H`; integration by parts gives `∫ (∂̄H) χ = 0`, hence `∂̄H = 0`. The cut-offs of M01 are not needed.
+* Weyl's lemma does not use mollifiers: `∫ u ∂̄χ = 0` gives that `u` is weakly harmonic (`Δφ = 2 ∑ⱼ ∂̄ⱼ(2∂ⱼφ)`), so the harmonic Weyl lemma of Tau Ceti
+  (`WeaklyHarmonicOn.exists_harmonicOnNhd_ae_eq`) gives a `C²` representative `H`; integration by parts gives `∫ (∂̄H) χ = 0`, hence `∂̄H = 0`.
+  The cut-offs of M01 are not needed.
+* `isClosedForm_dbar` uses `TauCeti.conjWirtingerDeriv_conjWirtingerDeriv_comm`.
+* The module also holds the helpers used by M04 to M07: `sum_smul_single`, `hasCompactSupport_wirtingerDeriv_apply`,
+  `hasCompactSupport_conjWirtingerDeriv_apply`, `differentiable_sub_of_conjWirtingerDeriv_eq`, `IsClosedForm.contDiff_apply`.
+  Continuity of `∂_v f` and `∂̄_v f` is `ContDiff.continuous_wirtingerDeriv_apply` and its conjugate, from Tau Ceti.
+* `TauCeti…Wirtinger.WholeSpace` is imported where it is used, in `Hormander.lean`.

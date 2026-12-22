@@ -91,8 +91,8 @@ theorem weak_dbarAdj_unweighted {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ)
   have hw : ContDiff ℝ ∞ w :=
     (ofRealCLM.contDiff.comp hφ.exp).mul (conjCLE.contDiff.comp hv)
   have hwc : HasCompactSupport w := (hvc.comp_left (map_zero conj)).mul_left
-  have hexp : ∀ z, (Real.exp (φ z) : ℂ) * Real.exp (-φ z) = 1 := fun z ↦ by
-    rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
+  have hexp : ∀ z, (Real.exp (φ z) : ℂ) * Real.exp (-φ z) = 1 := fun z ↦
+    ofReal_exp_mul_exp_neg (φ z)
   have hdw : ∀ z (j : Fin n), conjWirtingerDeriv w z (cbasis j) = (Real.exp (φ z) : ℂ) *
       conj (wirtingerDeriv v z (cbasis j) +
         v z * wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (cbasis j)) := by
@@ -128,16 +128,9 @@ theorem weak_dbarAdj_unweighted {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ)
   have h3 := (starRingEnd ℂ).injective h
   have hdv : ∀ j : Fin n, Integrable fun z ↦ wirtingerDeriv v z (cbasis j) * β j z := by
     intro j
-    have hd := hv.continuous_fderiv (by simp)
-    have hcont : Continuous fun z ↦ wirtingerDeriv v z (cbasis j) := by
-      simp only [wirtingerDeriv_apply]
-      exact ((hd.clm_apply continuous_const).sub
-        ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
-    have hcs : HasCompactSupport fun z ↦ wirtingerDeriv v z (cbasis j) := by
-      refine HasCompactSupport.of_support_subset_isCompact hvc.isCompact fun z hz ↦ ?_
-      by_contra h
-      exact hz (by simp [wirtingerDeriv_apply, fderiv_of_notMem_tsupport ℝ h])
-    simpa only [smul_eq_mul] using (hβ j).integrable_smul_left_of_hasCompactSupport hcont hcs
+    simpa only [smul_eq_mul] using (hβ j).integrable_smul_left_of_hasCompactSupport
+      ((contDiff_infty.1 hv 1).continuous_wirtingerDeriv_apply (cbasis j))
+      (hasCompactSupport_wirtingerDeriv_apply hvc _)
   have hφβ : ∀ j : Fin n, Integrable fun z ↦
       v z * (wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (cbasis j) * β j z) := by
     intro j
@@ -178,23 +171,17 @@ theorem weak_delta_cutoff {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ)
     ring
   have hint : ∀ j : Fin n, Integrable fun z ↦ v z * (wirtingerDeriv χ z (cbasis j) * β j z) := by
     intro j
-    have hd := hχ.continuous_fderiv (by simp)
-    have hcont : Continuous fun z ↦ v z * wirtingerDeriv χ z (cbasis j) := by
-      simp only [wirtingerDeriv_apply]
-      exact hv.continuous.mul (((hd.clm_apply continuous_const).sub
-        ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹)
-    simpa only [smul_eq_mul, mul_assoc] using
-      (hβ j).integrable_smul_left_of_hasCompactSupport hcont hvc.mul_right
+    simpa only [smul_eq_mul, mul_assoc, Pi.mul_apply] using
+      (hβ j).integrable_smul_left_of_hasCompactSupport
+        (hv.continuous.mul ((contDiff_infty.1 hχ 1).continuous_wirtingerDeriv_apply (cbasis j)))
+        hvc.mul_right
   have hint' : ∀ j : Fin n,
       Integrable fun z ↦ wirtingerDeriv v z (cbasis j) * (χ z * β j z) := by
     intro j
-    have hd := hv.continuous_fderiv (by simp)
-    have hcont : Continuous fun z ↦ wirtingerDeriv v z (cbasis j) * χ z := by
-      simp only [wirtingerDeriv_apply]
-      exact (((hd.clm_apply continuous_const).sub
-        ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹).mul hχ.continuous
-    simpa only [smul_eq_mul, mul_assoc] using
-      (hβ j).integrable_smul_left_of_hasCompactSupport hcont hχc.mul_left
+    simpa only [smul_eq_mul, mul_assoc, Pi.mul_apply] using
+      (hβ j).integrable_smul_left_of_hasCompactSupport
+        (((contDiff_infty.1 hv 1).continuous_wirtingerDeriv_apply (cbasis j)).mul hχ.continuous)
+        hχc.mul_left
   have hsplit : ∀ z, ∑ j, wirtingerDeriv (fun z ↦ χ z * v z) z (cbasis j) * β j z =
       (∑ j, wirtingerDeriv v z (cbasis j) * (χ z * β j z)) +
         ∑ j, v z * (wirtingerDeriv χ z (cbasis j) * β j z) := by
@@ -246,18 +233,12 @@ theorem weak_curl_cutoff {β : Fin n → Cn n → ℂ} {i j : Fin n}
   have hmul : ∀ z (l : Fin n), conjWirtingerDeriv (fun z ↦ χ z * v z) z (cbasis l) =
       χ z * conjWirtingerDeriv v z (cbasis l) + v z * conjWirtingerDeriv χ z (cbasis l) := by
     intro z l
-    have h1 := (hχ.differentiable (by simp) z).hasFDerivAt.mul
-      (hv.differentiable (by simp) z).hasFDerivAt
-    rw [conjWirtingerDeriv_apply, conjWirtingerDeriv_apply, conjWirtingerDeriv_apply,
-      HasFDerivAt.fderiv (f := fun z ↦ χ z * v z) h1]
-    simp only [add_apply, smul_apply, smul_eq_mul]
-    ring
+    rw [conjWirtingerDeriv_fun_mul (hχ.differentiable (by simp) z)
+      (hv.differentiable (by simp) z)]
+    rfl
   have hcont : ∀ (u : Cn n → ℂ), ContDiff ℝ ∞ u → ∀ l : Fin n,
-      Continuous fun z ↦ conjWirtingerDeriv u z (cbasis l) := fun u hu l ↦ by
-    have hd := hu.continuous_fderiv (by simp)
-    simp only [conjWirtingerDeriv_apply]
-    exact ((hd.clm_apply continuous_const).add
-      ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
+      Continuous fun z ↦ conjWirtingerDeriv u z (cbasis l) := fun u hu l ↦
+    (contDiff_infty.1 hu 1).continuous_conjWirtingerDeriv_apply _
   have hint : ∀ (a : Cn n → ℂ), Continuous a → HasCompactSupport a → ∀ l,
       Integrable fun z ↦ a z * β l z := fun a ha hac l ↦ by
     simpa only [smul_eq_mul] using (hβ l).integrable_smul_left_of_hasCompactSupport ha hac
@@ -275,12 +256,13 @@ theorem weak_curl_cutoff {β : Fin n → Cn n → ℂ} {i j : Fin n}
         v z * (conjWirtingerDeriv χ z (cbasis j) * β i z)) := by
     intro z; rw [hmul, hmul]; ring
   simp only [hsplit] at h
-  rw [integral_add, ] at h
+  rw [integral_add] at h
   · rw [eq_neg_of_add_eq_zero_left h]
     simp only [mul_sub]
   · exact (hA i j).sub (hA j i)
   · exact (hB i j).sub (hB j i)
 
+/-- Pointwise bound for the curl `D ∧ x` when every `‖Dᵢ‖ ≤ M`. -/
 theorem sum_sq_curl_le {D : Fin n → ℂ} {M : ℝ} (hD : ∀ i, ‖D i‖ ≤ M) (x : Fin n → ℂ) :
     ∑ i, ∑ j, ‖D i * x j - D j * x i‖ ^ 2 ≤ M ^ 2 * (4 * n) * ∑ j, ‖x j‖ ^ 2 := by
   have h : ∀ i j, ‖D i * x j - D j * x i‖ ^ 2 ≤
@@ -314,23 +296,14 @@ theorem estimate_cutoff {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {c : ℝ
   have hφc := hφ.continuous
   have hβl : ∀ j, LocallyIntegrable (β j) volume := fun j ↦
     locallyIntegrable_of_wMeas hφc (hβ j)
-  have hd := hχ.continuous_fderiv (by simp)
-  have hdc : ∀ j : Fin n, Continuous fun z ↦ wirtingerDeriv χ z (cbasis j) := fun j ↦ by
-    simp only [wirtingerDeriv_apply]
-    exact ((hd.clm_apply continuous_const).sub
-      ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
-  have hdbc : ∀ j : Fin n, Continuous fun z ↦ conjWirtingerDeriv χ z (cbasis j) := fun j ↦ by
-    simp only [conjWirtingerDeriv_apply]
-    exact ((hd.clm_apply continuous_const).add
-      ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
+  have hdc : ∀ j : Fin n, Continuous fun z ↦ wirtingerDeriv χ z (cbasis j) := fun j ↦
+    (contDiff_infty.1 hχ 1).continuous_wirtingerDeriv_apply _
+  have hdbc : ∀ j : Fin n, Continuous fun z ↦ conjWirtingerDeriv χ z (cbasis j) := fun j ↦
+    (contDiff_infty.1 hχ 1).continuous_conjWirtingerDeriv_apply _
   have hds : ∀ j : Fin n, HasCompactSupport fun z ↦ wirtingerDeriv χ z (cbasis j) := fun j ↦
-    HasCompactSupport.of_support_subset_isCompact hχc.isCompact fun z hz ↦ by
-      by_contra h
-      exact hz (by simp [wirtingerDeriv_apply, fderiv_of_notMem_tsupport ℝ h])
+    hasCompactSupport_wirtingerDeriv_apply hχc _
   have hdbs : ∀ j : Fin n, HasCompactSupport fun z ↦ conjWirtingerDeriv χ z (cbasis j) :=
-    fun j ↦ HasCompactSupport.of_support_subset_isCompact hχc.isCompact fun z hz ↦ by
-      by_contra h
-      exact hz (by simp [conjWirtingerDeriv_apply, fderiv_of_notMem_tsupport ℝ h])
+    fun j ↦ hasCompactSupport_conjWirtingerDeriv_apply hχc _
   have hmem : ∀ (a : Cn n → ℂ), Continuous a → HasCompactSupport a → ∀ j,
       MemLp (fun z ↦ a z * β j z) 2 volume := fun a ha hac j ↦
     memLp_mul_of_wMeas hφc (hβ j) ha hac
@@ -352,6 +325,115 @@ theorem estimate_cutoff {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {c : ℝ
   · intro i j v hv hvc
     exact weak_curl_cutoff hβl (hcl i j) hχ hχc hv hvc
 
+private theorem tendsto_div_natCast_add_one (C : ℝ) :
+    Tendsto (fun k : ℕ ↦ C / ((k : ℝ) + 1)) atTop (𝓝 0) := by
+  simpa only [div_eq_mul_inv, one_mul, mul_zero] using
+    (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul C
+
+/-- A function in `L²(e^{-φ} dV)` is measurable for Lebesgue measure. -/
+private theorem aestronglyMeasurable_of_wMeas {φ : Cn n → ℝ} (hφ : Continuous φ) {u : Cn n → ℂ}
+    (hu : MemLp u 2 (wMeas φ)) : AEStronglyMeasurable u volume :=
+  hu.aestronglyMeasurable.mono_ac (volume_ac_wMeas hφ)
+
+/-- The weighted norm of `χₖβ` tends to that of `β`. -/
+private theorem tendsto_integral_cutoff_sq {φ : Cn n → ℝ} (hφ : Continuous φ)
+    {β : Fin n → Cn n → ℂ} (hβ : ∀ j, MemLp (β j) 2 (wMeas φ))
+    (hSi : Integrable fun z ↦ (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z))
+    {χ : ℕ → Cn n → ℂ} (hχs : ∀ k, Continuous (χ k)) (hχ1 : ∀ k z, ‖χ k z‖ ≤ 1)
+    (hχlim : ∀ z, ∀ᶠ k : ℕ in atTop, χ k z = 1) :
+    Tendsto (fun k ↦ ∫ z, (∑ j, ‖χ k z * β j z‖ ^ 2) * Real.exp (-φ z)) atTop
+      (𝓝 (∫ z, (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z))) := by
+  have hmeas {u : Cn n → ℂ} (hu : MemLp u 2 (wMeas φ)) := aestronglyMeasurable_of_wMeas hφ hu
+  set S : Cn n → ℝ := fun z ↦ (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z)
+  refine tendsto_integral_of_dominated_convergence S (fun k ↦ ?_) hSi (fun k ↦ ?_)
+    (.of_forall fun z ↦ ?_)
+  · refine AEStronglyMeasurable.mul ?_ (Continuous.aestronglyMeasurable (by fun_prop))
+    exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
+      (((hχs k).aestronglyMeasurable.mul (hmeas (hβ j))).norm.pow 2)
+  · refine .of_forall fun z ↦ ?_
+    rw [Real.norm_of_nonneg (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+      (Real.exp_pos _).le)]
+    refine mul_le_mul_of_nonneg_right (Finset.sum_le_sum fun j _ ↦ ?_) (Real.exp_pos _).le
+    rw [norm_mul]
+    exact pow_le_pow_left₀ (by positivity)
+      (mul_le_of_le_one_left (norm_nonneg _) (hχ1 k z)) 2
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hχlim z] with k hk
+    simp [hk]
+
+/-- The weighted norm of `δ(χₖβ) = χₖ b - ∑ (∂ⱼχₖ) βⱼ` tends to that of `b`. -/
+private theorem tendsto_integral_cutoff_adjoint {φ : Cn n → ℝ} (hφc : Continuous φ)
+    {β : Fin n → Cn n → ℂ} {b : Cn n → ℂ} (hβ : ∀ j, MemLp (β j) 2 (wMeas φ))
+    (hb : MemLp b 2 (wMeas φ)) {C : ℝ} (hC : 0 ≤ C) {χ : ℕ → Cn n → ℂ}
+    (hχs : ∀ k, ContDiff ℝ ∞ (χ k)) (hχ1 : ∀ k z, ‖χ k z‖ ≤ 1)
+    (hdχ : ∀ (k : ℕ) z j, ‖wirtingerDeriv (χ k) z (cbasis j)‖ ≤ C / (k + 1))
+    (hχlim : ∀ z, ∀ᶠ k : ℕ in atTop, χ k z = 1) :
+    Tendsto (fun k ↦ ∫ z, ‖χ k z * b z -
+      ∑ j, wirtingerDeriv (χ k) z (cbasis j) * β j z‖ ^ 2 * Real.exp (-φ z)) atTop
+      (𝓝 (∫ z, ‖b z‖ ^ 2 * Real.exp (-φ z))) := by
+  have hmeas {u : Cn n → ℂ} (hu : MemLp u 2 (wMeas φ)) := aestronglyMeasurable_of_wMeas hφc hu
+  have hzero := tendsto_div_natCast_add_one C
+  set M : Cn n → ℝ := fun z ↦ ‖b z‖ + C * ∑ j, ‖β j z‖
+  have hM : MemLp M 2 (wMeas φ) :=
+    hb.norm.add ((memLp_finsetSum _ fun j _ ↦ (hβ j).norm).const_mul C)
+  have hMi : Integrable fun z ↦ M z ^ 2 * Real.exp (-φ z) := by
+    have h := (memLp_two_wMeas_iff hφc (hM.aestronglyMeasurable.mono_ac
+      (volume_ac_wMeas hφc))).1 hM
+    simpa only [Real.norm_eq_abs, sq_abs] using h
+  have hsmall : ∀ (k : ℕ) z, ‖∑ j, wirtingerDeriv (χ k) z (cbasis j) * β j z‖ ≤
+      C / (k + 1) * ∑ j, ‖β j z‖ := fun k z ↦ by
+    rw [Finset.mul_sum]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (hdχ k z j) (norm_nonneg _)
+  refine tendsto_integral_of_dominated_convergence (fun z ↦ M z ^ 2 * Real.exp (-φ z))
+    (fun k ↦ ?_) hMi (fun k ↦ .of_forall fun z ↦ ?_) (.of_forall fun z ↦ ?_)
+  · refine AEStronglyMeasurable.mul ?_ (Continuous.aestronglyMeasurable (by fun_prop))
+    refine ((((hχs k).continuous.aestronglyMeasurable.mul (hmeas hb)).sub
+      (Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦ ?_)).norm.pow 2)
+    exact (((contDiff_infty.1 (hχs k) 1).continuous_wirtingerDeriv_apply
+      _).aestronglyMeasurable).mul ((hmeas (hβ j)))
+  · rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (Real.exp_pos _).le)]
+    refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) ?_ 2) (Real.exp_pos _).le
+    refine (norm_sub_le _ _).trans (add_le_add ?_ ((hsmall k z).trans ?_))
+    · rw [norm_mul]
+      exact mul_le_of_le_one_left (norm_nonneg _) (hχ1 k z)
+    · refine mul_le_mul_of_nonneg_right ?_ (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
+      exact div_le_self hC (le_add_of_nonneg_left (Nat.cast_nonneg k))
+  · have h0 : Tendsto (fun k ↦ ∑ j, wirtingerDeriv (χ k) z (cbasis j) * β j z) atTop (𝓝 0) :=
+      squeeze_zero_norm (fun k ↦ hsmall k z) (by simpa using hzero.mul_const (∑ j, ‖β j z‖))
+    have h1 : Tendsto (fun k ↦ χ k z * b z) atTop (𝓝 (b z)) :=
+      tendsto_const_nhds.congr' (by
+        filter_upwards [hχlim z] with k hk
+        rw [hk, one_mul])
+    have h2 := ((h1.sub h0).norm.pow 2).mul_const (Real.exp (-φ z))
+    rwa [sub_zero] at h2
+
+/-- The weighted norm of the curl `∂̄χₖ ∧ β` tends to `0`. -/
+private theorem tendsto_integral_cutoff_curl {φ : Cn n → ℝ} {β : Fin n → Cn n → ℂ}
+    (hSi : Integrable fun z ↦ (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z)) {C : ℝ} {χ : ℕ → Cn n → ℂ}
+    (hdbχ : ∀ (k : ℕ) z j, ‖conjWirtingerDeriv (χ k) z (cbasis j)‖ ≤ C / (k + 1)) :
+    Tendsto (fun k ↦ ∫ z, (∑ i, ∑ j, ‖conjWirtingerDeriv (χ k) z (cbasis i) * β j z -
+      conjWirtingerDeriv (χ k) z (cbasis j) * β i z‖ ^ 2) * Real.exp (-φ z)) atTop (𝓝 0) := by
+  have hzero := tendsto_div_natCast_add_one C
+  set S : Cn n → ℝ := fun z ↦ (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z) with hS
+  set T : ℕ → ℝ := fun k ↦ ∫ z, (∑ i, ∑ j, ‖conjWirtingerDeriv (χ k) z (cbasis i) * β j z -
+    conjWirtingerDeriv (χ k) z (cbasis j) * β i z‖ ^ 2) * Real.exp (-φ z)
+  change Tendsto T atTop (𝓝 0)
+  have hbound : ∀ k : ℕ, T k ≤ (C / (k + 1)) ^ 2 * (4 * n * ∫ z, S z) := by
+    intro k
+    rw [← integral_const_mul, ← integral_const_mul]
+    refine integral_mono_of_nonneg (.of_forall fun z ↦ mul_nonneg
+      (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Real.exp_pos _).le)
+      ((hSi.const_mul _).const_mul _) (.of_forall fun z ↦ ?_)
+    simp only [hS, ← mul_assoc]
+    refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
+    exact (sum_sq_curl_le (fun i ↦ hdbχ k z i) fun j ↦ β j z).trans_eq (by ring)
+  refine squeeze_zero (fun k ↦ integral_nonneg fun z ↦ mul_nonneg
+    (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Real.exp_pos _).le)
+    hbound ?_
+  simpa using (hzero.pow 2).mul_const (4 * n * ∫ z, S z)
+
 /-- A weakly closed weighted `L²` form `β` whose weak adjoint `δβ = b` is in weighted `L²`
 satisfies `c ‖β‖² ≤ ‖b‖²`. -/
 theorem weak_estimate {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {c : ℝ}
@@ -369,98 +451,17 @@ theorem weak_estimate {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {c : ℝ}
   have hw : ∀ u : Cn n → ℂ, MemLp u 2 (wMeas φ) →
       Integrable fun z ↦ ‖u z‖ ^ 2 * Real.exp (-φ z) := fun u hu ↦
     (memLp_two_wMeas_iff hφc (hu.aestronglyMeasurable.mono_ac (volume_ac_wMeas hφc))).1 hu
-  set S : Cn n → ℝ := fun z ↦ (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z) with hS
-  have hSi : Integrable S := by
-    simp only [hS, Finset.sum_mul]
+  have hSi : Integrable fun z ↦ (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z) := by
+    simp only [Finset.sum_mul]
     exact integrable_finsetSum _ fun j _ ↦ hw _ (hβ j)
-  have hzero : Tendsto (fun k : ℕ ↦ C / ((k : ℝ) + 1)) atTop (𝓝 0) := by
-    simpa only [div_eq_mul_inv, one_mul, mul_zero] using
-      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul C
   have hχlim : ∀ z, ∀ᶠ k : ℕ in atTop, χ k z = 1 := fun z ↦ by
     filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖z‖] with k hk
     exact hχe k z (hk.trans (le_add_of_nonneg_right zero_le_one))
-  have hmeas : ∀ u : Cn n → ℂ, MemLp u 2 (wMeas φ) → AEStronglyMeasurable u volume :=
-    fun u hu ↦ hu.aestronglyMeasurable.mono_ac (volume_ac_wMeas hφc)
-  -- left-hand side
-  have hL : Tendsto (fun k ↦ ∫ z, (∑ j, ‖χ k z * β j z‖ ^ 2) * Real.exp (-φ z)) atTop
-      (𝓝 (∫ z, S z)) := by
-    refine tendsto_integral_of_dominated_convergence S (fun k ↦ ?_) hSi (fun k ↦ ?_)
-      (.of_forall fun z ↦ ?_)
-    · refine AEStronglyMeasurable.mul ?_ (Continuous.aestronglyMeasurable (by fun_prop))
-      exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
-        (((hχs k).continuous.aestronglyMeasurable.mul (hmeas _ (hβ j))).norm.pow 2)
-    · refine .of_forall fun z ↦ ?_
-      rw [Real.norm_of_nonneg (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-        (Real.exp_pos _).le)]
-      refine mul_le_mul_of_nonneg_right (Finset.sum_le_sum fun j _ ↦ ?_) (Real.exp_pos _).le
-      rw [norm_mul]
-      exact pow_le_pow_left₀ (by positivity)
-        (mul_le_of_le_one_left (norm_nonneg _) (hχ1 k z)) 2
-    · refine tendsto_const_nhds.congr' ?_
-      filter_upwards [hχlim z] with k hk
-      simp [hS, hk]
-  -- the adjoint
-  have hR : Tendsto (fun k ↦ ∫ z, ‖χ k z * b z -
-      ∑ j, wirtingerDeriv (χ k) z (cbasis j) * β j z‖ ^ 2 * Real.exp (-φ z)) atTop
-      (𝓝 (∫ z, ‖b z‖ ^ 2 * Real.exp (-φ z))) := by
-    set M : Cn n → ℝ := fun z ↦ ‖b z‖ + C * ∑ j, ‖β j z‖
-    have hM : MemLp M 2 (wMeas φ) :=
-      hb.norm.add ((memLp_finsetSum _ fun j _ ↦ (hβ j).norm).const_mul C)
-    have hMi : Integrable fun z ↦ M z ^ 2 * Real.exp (-φ z) := by
-      have h := (memLp_two_wMeas_iff hφc (hM.aestronglyMeasurable.mono_ac
-        (volume_ac_wMeas hφc))).1 hM
-      simpa only [Real.norm_eq_abs, sq_abs] using h
-    have hsmall : ∀ (k : ℕ) z, ‖∑ j, wirtingerDeriv (χ k) z (cbasis j) * β j z‖ ≤
-        C / (k + 1) * ∑ j, ‖β j z‖ := fun k z ↦ by
-      rw [Finset.mul_sum]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_right (hdχ k z j) (norm_nonneg _)
-    refine tendsto_integral_of_dominated_convergence (fun z ↦ M z ^ 2 * Real.exp (-φ z))
-      (fun k ↦ ?_) hMi (fun k ↦ .of_forall fun z ↦ ?_) (.of_forall fun z ↦ ?_)
-    · refine AEStronglyMeasurable.mul ?_ (Continuous.aestronglyMeasurable (by fun_prop))
-      refine ((((hχs k).continuous.aestronglyMeasurable.mul (hmeas _ hb)).sub
-        (Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦ ?_)).norm.pow 2)
-      have hd := (hχs k).continuous_fderiv (by simp)
-      have hc : Continuous fun z ↦ wirtingerDeriv (χ k) z (cbasis j) := by
-        simp only [wirtingerDeriv_apply]
-        exact ((hd.clm_apply continuous_const).sub
-          ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
-      exact hc.aestronglyMeasurable.mul (hmeas _ (hβ j))
-    · rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (Real.exp_pos _).le)]
-      refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) ?_ 2) (Real.exp_pos _).le
-      refine (norm_sub_le _ _).trans (add_le_add ?_ ((hsmall k z).trans ?_))
-      · rw [norm_mul]
-        exact mul_le_of_le_one_left (norm_nonneg _) (hχ1 k z)
-      · refine mul_le_mul_of_nonneg_right ?_ (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
-        exact div_le_self hC (le_add_of_nonneg_left (Nat.cast_nonneg k))
-    · have h0 : Tendsto (fun k ↦ ∑ j, wirtingerDeriv (χ k) z (cbasis j) * β j z) atTop (𝓝 0) :=
-        squeeze_zero_norm (fun k ↦ hsmall k z) (by simpa using hzero.mul_const (∑ j, ‖β j z‖))
-      have h1 : Tendsto (fun k ↦ χ k z * b z) atTop (𝓝 (b z)) :=
-        tendsto_const_nhds.congr' (by
-          filter_upwards [hχlim z] with k hk
-          rw [hk, one_mul])
-      have h2 := ((h1.sub h0).norm.pow 2).mul_const (Real.exp (-φ z))
-      rwa [sub_zero] at h2
-  -- the curl
-  set T : ℕ → ℝ := fun k ↦ ∫ z, (∑ i, ∑ j, ‖conjWirtingerDeriv (χ k) z (cbasis i) * β j z -
-    conjWirtingerDeriv (χ k) z (cbasis j) * β i z‖ ^ 2) * Real.exp (-φ z)
-  have hTlim : Tendsto T atTop (𝓝 0) := by
-    have hbound : ∀ k : ℕ, T k ≤ (C / (k + 1)) ^ 2 * (4 * n * ∫ z, S z) := by
-      intro k
-      rw [← integral_const_mul, ← integral_const_mul]
-      refine integral_mono_of_nonneg (.of_forall fun z ↦ mul_nonneg
-        (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Real.exp_pos _).le)
-        ((hSi.const_mul _).const_mul _) (.of_forall fun z ↦ ?_)
-      simp only [hS, ← mul_assoc]
-      refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
-      exact (sum_sq_curl_le (fun i ↦ hdbχ k z i) fun j ↦ β j z).trans_eq (by ring)
-    refine squeeze_zero (fun k ↦ integral_nonneg fun z ↦ mul_nonneg
-      (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Real.exp_pos _).le)
-      hbound ?_
-    simpa using (hzero.pow 2).mul_const (4 * n * ∫ z, S z)
-  have h := le_of_tendsto_of_tendsto' (hL.const_mul c) (hR.add (hTlim.div_const 2)) fun k ↦
-    estimate_cutoff hφ hc hβ hb hcl hδ (hχs k) (hχc k)
+  have h := le_of_tendsto_of_tendsto'
+    ((tendsto_integral_cutoff_sq hφc hβ hSi (fun k ↦ (hχs k).continuous) hχ1 hχlim).const_mul c)
+    ((tendsto_integral_cutoff_adjoint hφc hβ hb hC hχs hχ1 hdχ hχlim).add
+      ((tendsto_integral_cutoff_curl hSi hdbχ).div_const 2))
+    fun k ↦ estimate_cutoff hφ hc hβ hb hcl hδ (hχs k) (hχc k)
   rwa [zero_div, add_zero] at h
 
 end FH

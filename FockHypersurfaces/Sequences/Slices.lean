@@ -343,6 +343,7 @@ theorem exists_traceNorm_lines {p : ℝ≥0∞} (hp : p ≠ 0) :
   rw [piecewise_eq_of_mem _ _ _ (hmem γ γ.property ζ)]
   rfl
 
+/-- `lpSum` is monotone and homogeneous. -/
 theorem lpSum_le_mul {ι : Type*} {p : ℝ≥0∞} (hp : p ≠ 0) {f g : ι → ℝ≥0∞} {K : ℝ≥0∞}
     (h : ∀ i, f i ≤ K * g i) : lpSum p f ≤ K * lpSum p g := by
   unfold lpSum
@@ -358,6 +359,7 @@ theorem lpSum_le_mul {ι : Type*} {p : ℝ≥0∞} (hp : p ≠ 0) {f g : ι → 
   refine (ENNReal.rpow_le_rpow h2 (by positivity)).trans_eq ?_
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), one_div, ENNReal.rpow_rpow_inv hq0.ne']
 
+/-- Each term is bounded by the `ℓ^p` norm. -/
 theorem le_lpSum {ι : Type*} {p : ℝ≥0∞} (hp : p ≠ 0) (f : ι → ℝ≥0∞) (i : ι) :
     f i ≤ lpSum p f := by
   unfold lpSum

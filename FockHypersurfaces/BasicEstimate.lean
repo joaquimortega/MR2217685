@@ -49,40 +49,6 @@ private theorem contDiff_conjWirtingerDeriv_apply {f : Cn n → ℂ} (hf : ContD
     (v : Cn n) : ContDiff ℝ ∞ fun z ↦ conjWirtingerDeriv f z v :=
   contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.conjWirtingerDeriv_apply (m := ∞) (by simp) v
 
-private theorem hasCompactSupport_wirtingerDeriv_apply {f : Cn n → ℂ} (hf : HasCompactSupport f)
-    (v : Cn n) : HasCompactSupport fun z ↦ wirtingerDeriv f z v := by
-  simp only [wirtingerDeriv_apply]
-  exact ((hf.fderiv_apply ℝ v).sub ((hf.fderiv_apply ℝ (I • v)).smul_left
-    (f := fun _ ↦ I))).smul_left (f := fun _ ↦ (2 : ℂ)⁻¹)
-
-private theorem hasCompactSupport_conjWirtingerDeriv_apply {f : Cn n → ℂ}
-    (hf : HasCompactSupport f) (v : Cn n) :
-    HasCompactSupport fun z ↦ conjWirtingerDeriv f z v := by
-  simp only [conjWirtingerDeriv_apply]
-  exact ((hf.fderiv_apply ℝ v).add ((hf.fderiv_apply ℝ (I • v)).smul_left
-    (f := fun _ ↦ I))).smul_left (f := fun _ ↦ (2 : ℂ)⁻¹)
-
-/-- Mixed second Wirtinger derivatives of a smooth function commute. -/
-private theorem conjWirtingerDeriv_wirtingerDeriv_comm {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f)
-    (z a b : Cn n) :
-    conjWirtingerDeriv (fun y ↦ wirtingerDeriv f y a) z b =
-      wirtingerDeriv (fun y ↦ conjWirtingerDeriv f y b) z a := by
-  have hd : ContDiff ℝ ∞ (fderiv ℝ f) := hf.fderiv_right (by simp)
-  have hz : HasFDerivAt (fderiv ℝ f) (fderiv ℝ (fderiv ℝ f) z) z :=
-    (hd.differentiable (by simp) z).hasFDerivAt
-  have hs : IsSymmSndFDerivAt ℝ f z := hf.contDiffAt.isSymmSndFDerivAt
-    (by simp only [minSmoothness_of_isRCLikeNormedField]; exact WithTop.coe_le_coe.2 le_top)
-  have hb (b : Cn n) := hz.clm_apply (hasFDerivAt_const b z)
-  have h₁ : HasFDerivAt (fun y ↦ wirtingerDeriv f y a) _ z :=
-    (((hb a).sub ((hb (I • a)).const_smul I)).const_smul (2 : ℂ)⁻¹).congr_of_eventuallyEq
-      (.of_forall fun y ↦ wirtingerDeriv_apply f y a)
-  have h₂ : HasFDerivAt (fun y ↦ conjWirtingerDeriv f y b) _ z :=
-    (((hb b).add ((hb (I • b)).const_smul I)).const_smul (2 : ℂ)⁻¹).congr_of_eventuallyEq
-      (.of_forall fun y ↦ conjWirtingerDeriv_apply f y b)
-  rw [conjWirtingerDeriv_apply, wirtingerDeriv_apply, h₁.fderiv, h₂.fderiv]
-  simp [hs b a, hs b (I • a), hs (I • b) a, hs (I • b) (I • a)]
-  ring
-
 /-- The operator `δ_v f = ∂_v f - (∂_v φ) f`. -/
 private def delta (φ : Cn n → ℝ) (v : Cn n) (f : Cn n → ℂ) (z : Cn n) : ℂ :=
   wirtingerDeriv f z v - wirtingerDeriv (fun x ↦ (φ x : ℂ)) z v * f z
@@ -133,8 +99,8 @@ private theorem integral_delta_mul_conj {φ : Cn n → ℝ} (hφ : ContDiff ℝ 
     ring
   have hc' : HasCompactSupport (fun z ↦ conj (F z)) ∨ HasCompactSupport g :=
     hc.imp_left fun h ↦ (h.mul_right (f' := E)).comp_left (map_zero _)
-  have key := integral_mul_conjWirtingerDeriv_of_or (hconj.of_le (by exact_mod_cast le_top))
-    (hg.of_le (by exact_mod_cast le_top)) hc' v
+  have key := integral_mul_conjWirtingerDeriv_of_or (contDiff_infty.1 hconj 1)
+    (contDiff_infty.1 hg 1) hc' v
   have key' := congrArg conj key
   rw [map_neg, ← integral_conj, ← integral_conj] at key'
   have h₁ : (fun z ↦ conj (conj (F z) * conjWirtingerDeriv g z v)) =
@@ -215,7 +181,7 @@ private theorem integral_delta_mul_conj_delta {φ : Cn n → ℝ} (hφ : ContDif
   have hLeq (z : Cn n) :
       conjWirtingerDeriv (fun y ↦ wirtingerDeriv (fun x ↦ (φ x : ℂ)) y b) z a = L z :=
     conjWirtingerDeriv_wirtingerDeriv_eq_leviForm
-      (hφ.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)) a b
+      (contDiff_infty.1 hφ 2).contDiffAt a b
   have hLs : Continuous L := by
     rw [show L = _ from funext fun z ↦ (hLeq z).symm]
     exact (contDiff_conjWirtingerDeriv_apply
@@ -232,7 +198,7 @@ private theorem integral_delta_mul_conj_delta {φ : Cn n → ℝ} (hφ : ContDif
     unfold delta
     rw [conjWirtingerDeriv_fun_sub h₁ (by exact h₂.mul h₃), conjWirtingerDeriv_fun_mul h₂ h₃]
     simp only [sub_apply, add_apply, smul_apply, smul_eq_mul]
-    rw [conjWirtingerDeriv_wirtingerDeriv_comm hg, hLeq]
+    rw [← wirtingerDeriv_conjWirtingerDeriv_comm (contDiff_infty.1 hg 2).contDiffAt, hLeq]
     ring
   have hδ := contDiff_delta hφ hg b
   have hga := contDiff_conjWirtingerDeriv_apply hg a
@@ -244,9 +210,9 @@ private theorem integral_delta_mul_conj_delta {φ : Cn n → ℝ} (hφ : ContDif
     ((hf.continuous.mul (continuous_conj.comp
       (contDiff_delta hφ hga b).continuous)).mul hE).integrable_of_hasCompactSupport
       (hfc.mul_right.mul_right)
+  have hL' (z : Cn n) : leviForm φ z b a = conj (L z) :=
+    ((isSymm_leviForm (contDiff_infty.1 hφ 2).contDiffAt).eq a b).symm
   have hi₂ : Integrable fun z ↦ f z * conj (g z) * leviForm φ z b a * Real.exp (-φ z) := by
-    have hL' (z : Cn n) : leviForm φ z b a = conj (L z) :=
-      ((isSymm_leviForm (hφ.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top))).eq a b).symm
     simp only [hL']
     exact (((hf.continuous.mul (continuous_conj.comp hg.continuous)).mul
       (continuous_conj.comp hLs)).mul hE).integrable_of_hasCompactSupport
@@ -259,8 +225,6 @@ private theorem integral_delta_mul_conj_delta {φ : Cn n → ℝ} (hφ : ContDif
       fun z ↦ f z * conj (delta φ b (fun y ↦ conjWirtingerDeriv g y a) z) * Real.exp (-φ z)
         - f z * conj (g z) * leviForm φ z b a * Real.exp (-φ z) := by
     funext z
-    have hL' : leviForm φ z b a = conj (L z) :=
-      ((isSymm_leviForm (hφ.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top))).eq a b).symm
     rw [hcomm, map_sub, map_mul, hL']
     ring
   have h₂ : ∫ z, f z * conj (delta φ b (fun y ↦ conjWirtingerDeriv g y a) z) * Real.exp (-φ z)
@@ -295,8 +259,7 @@ private theorem le_re_sum {φ : Cn n → ℝ} {c : ℝ} (hc : ∀ z v, c * ‖v�
       (∑ j, ∑ k, (a k j * conj (a j k) + x j * conj (x k) *
         leviForm φ z (EuclideanSpace.single k 1) (EuclideanSpace.single j 1))).re := by
   set v : Cn n := WithLp.toLp 2 x
-  have hvs : v = ∑ j, x j • EuclideanSpace.single j (1 : ℂ) := by
-    ext i; simp [v, Finset.sum_apply, Pi.single_apply]
+  have hvs : v = ∑ j, x j • EuclideanSpace.single j (1 : ℂ) := (sum_smul_single v).symm
   have hlevi : (∑ j, ∑ k, x j * conj (x k) *
       leviForm φ z (EuclideanSpace.single k 1) (EuclideanSpace.single j 1)) =
       leviForm φ z v v := by
@@ -344,7 +307,7 @@ theorem basic_estimate {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {c : ℝ}
         leviForm φ z (e k) (e j) =
           conjWirtingerDeriv (fun y ↦ wirtingerDeriv (fun x ↦ (φ x : ℂ)) y (e j)) z (e k) :=
       (conjWirtingerDeriv_wirtingerDeriv_eq_leviForm
-        (hφ.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)) (e k) (e j)).symm
+        (contDiff_infty.1 hφ 2).contDiffAt (e k) (e j)).symm
     simp only [h]
     exact (contDiff_conjWirtingerDeriv_apply
       (contDiff_wirtingerDeriv_apply hΦ (e j)) (e k)).continuous

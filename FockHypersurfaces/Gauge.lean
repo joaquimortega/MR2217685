@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockHypersurfaces.Hormander
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 
 /-!
 # Local holomorphic gauges for a weight with bounded Levi form
@@ -37,8 +36,8 @@ private theorem abs_polar_le {M : ℝ} {φ : Cn n → ℝ} (hφ : ContDiff ℝ �
     |fderiv ℝ (fderiv ℝ φ) y v w + fderiv ℝ (fderiv ℝ φ) y (I • v) (I • w)| ≤
       4 * M * ‖v‖ * ‖w‖ := by
   set B := fderiv ℝ (fderiv ℝ φ) y with hB
-  have hs : IsSymmSndFDerivAt ℝ φ y := hφ.contDiffAt.isSymmSndFDerivAt
-    (by simp only [minSmoothness_of_isRCLikeNormedField]; exact WithTop.coe_le_coe.2 le_top)
+  have hs : IsSymmSndFDerivAt ℝ φ y :=
+    (contDiff_infty.1 hφ 2).contDiffAt.isSymmSndFDerivAt (by simp)
   set Q : Cn n → Cn n → ℝ := fun v w ↦ B v w + B (I • v) (I • w) with hQ
   have hQd (v : Cn n) : |Q v v| ≤ 4 * M * ‖v‖ ^ 2 := by
     have h : Q v v = 4 * levi φ y v := by simp only [hQ, levi, ← hB]; ring
@@ -251,19 +250,9 @@ private theorem exists_entire_approx {M : ℝ} (hM0 : 0 ≤ M) {φ : Cn n → �
     rw [inv_one, one_mul] at hab
     exact hab.trans (integral_mono hβi hKi hβb)
   set H : Cn n → ℂ := fun z ↦ φ 0 + 2 * (F z - a z) with hHdef
-  have hH : Differentiable ℂ H := by
-    have hsub : Differentiable ℂ fun z ↦ F z - a z := fun z ↦ by
-      have hFd := hFs.differentiable (by simp) z
-      have had := has.differentiable (by simp) z
-      refine (differentiableAt_iff_conjWirtingerDeriv_eq_zero (hFd.sub had)).2 ?_
-      ext v
-      have := DFunLike.congr_fun (hda z) v
-      rw [conjWirtingerDeriv_apply, conjWirtingerDeriv_apply] at this
-      change conjWirtingerDeriv (fun y ↦ F y - a y) z v = 0
-      rw [conjWirtingerDeriv_apply, fderiv_fun_sub hFd had]
-      simp only [sub_apply, smul_eq_mul] at this ⊢
-      linear_combination -this
-    exact (differentiable_const _).add (hsub.const_mul 2)
+  have hH : Differentiable ℂ H := (differentiable_const _).add <|
+    (differentiable_sub_of_conjWirtingerDeriv_eq (hFs.differentiable (by simp))
+      (has.differentiable (by simp)) fun z ↦ (hda z).symm).const_mul 2
   refine ⟨H, a, hH, has.continuous, fun x ↦ ?_, hai, haK⟩
   have := hFre x
   simp only [hHdef, add_re, ofReal_re, mul_re, sub_re, sub_im, re_ofNat, im_ofNat,

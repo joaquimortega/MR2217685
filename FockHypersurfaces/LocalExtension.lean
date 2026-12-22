@@ -70,37 +70,19 @@ private theorem exists_local_extension_chart {m : ℕ} {T : Cn (m + 1) → ℂ}
       simp only [add_sub_cancel_left, G.A.norm_map]
     rw [mem_ball, h2]
     linarith [(hsmall z hz).1, hγ z hz]
-  have hxd (z : Cn (m + 1)) : DifferentiableAt ℂ x z := by
-    obtain ⟨P, hP⟩ : ∃ P : Cn (m + 1) →L[ℂ] Cn m, ∀ v, P v = (G.A.symm v).fst :=
-      ⟨(WithLp.fstL 2 ℂ (Cn m) ℂ).comp
-        (G.A.symm.toContinuousLinearEquiv : Cn (m + 1) →L[ℂ] WithLp 2 (Cn m × ℂ)), fun _ ↦ rfl⟩
-    have e : x = fun z ↦ P (z - w) := by
-      rw [hx]
-      funext u
-      exact (hP _).symm
-    rw [e]
-    exact P.differentiableAt.comp z (differentiableAt_id.sub_const w)
+  have hxd : Differentiable ℂ x := by
+    rw [hx]
+    exact ((WithLp.fstL 2 ℂ (Cn m) ℂ).comp
+      (G.A.symm.toContinuousLinearEquiv : Cn (m + 1) →L[ℂ] WithLp 2 (Cn m × ℂ))
+      ).differentiable.comp (differentiable_id.sub_const w)
   have hπd (z : Cn (m + 1)) (hz : z ∈ ball w (ρ₀ / 2)) : DifferentiableAt ℂ π z := by
     have hγd : DifferentiableAt ℂ (fun z ↦ G.γ (x z)) z :=
       (G.differentiableOn.differentiableAt (isOpen_ball.mem_nhds (hxball z hz))).comp z (hxd z)
-    obtain ⟨Q, hQ⟩ : ∃ Q : (Cn m × ℂ) →L[ℂ] Cn (m + 1), ∀ q, Q q = G.A (WithLp.toLp 2 q) :=
-      ⟨(G.A.toContinuousLinearEquiv : WithLp 2 (Cn m × ℂ) →L[ℂ] Cn (m + 1)).comp
-        ((WithLp.prodContinuousLinearEquiv 2 ℂ (Cn m) ℂ).symm :
-          (Cn m × ℂ) →L[ℂ] WithLp 2 (Cn m × ℂ)), fun _ ↦ rfl⟩
-    have e : π = fun z ↦ w + Q (x z, G.γ (x z)) := by
-      rw [hπ]
-      funext u
-      rw [hQ]
-    rw [e]
-    exact (Q.differentiableAt.comp z ((hxd z).prodMk hγd)).const_add w
+    rw [hπ]
+    exact ((coordsCLM G.A).differentiableAt.comp z ((hxd z).prodMk hγd)).const_add w
   have hfπ (z : Cn (m + 1)) (hz : z ∈ ball w (ρ₀ / 2)) :
-      DifferentiableAt ℂ (fun z ↦ f (π z)) z := by
-    obtain ⟨F₀, hF₀, hev⟩ := hf _ (hπW z hz)
-    have heq : (fun z ↦ f (π z)) =ᶠ[𝓝 z] fun z ↦ F₀ (π z) := by
-      filter_upwards [(hπd z hz).continuousAt.eventually hev,
-        isOpen_ball.mem_nhds hz] with u hu hmem
-      exact (hu (hπW u hmem)).symm
-    exact (hF₀.differentiableAt.comp z (hπd z hz)).congr_of_eventuallyEq heq
+      DifferentiableAt ℂ (fun z ↦ f (π z)) z :=
+    hf.differentiableAt_comp (hπd z hz) (eventually_of_mem (isOpen_ball.mem_nhds hz) hπW)
   refine ⟨fun z ↦ f (π z) * Complex.exp (H z - H (π z)), fun z hz ↦ ?_, fun z hz ↦ ?_,
     fun z hz ↦ ?_⟩
   · exact ((hfπ z hz).mul

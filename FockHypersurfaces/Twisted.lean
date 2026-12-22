@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockHypersurfaces.Hormander
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import FockHypersurfaces.Hormander.Weighted
 
 /-!
 # Exponentially localised estimates for the canonical solution of `∂̄u = g`
@@ -32,19 +32,6 @@ namespace FH
 variable {n : ℕ}
 
 open TauCeti
-
-/-- `h e^{-φ/2}` is square integrable if `h` is square integrable for the weight `φ`. -/
-private theorem memLp_mul_exp {φ : Cn n → ℝ} (hφ : Continuous φ) {h : Cn n → ℂ}
-    (hh : Continuous h) (hi : Integrable fun z ↦ ‖h z‖ ^ 2 * Real.exp (-φ z)) :
-    MemLp (fun z ↦ h z * (Real.exp (-φ z / 2) : ℂ)) 2 volume := by
-  have hm : Continuous fun z ↦ h z * (Real.exp (-φ z / 2) : ℂ) :=
-    hh.mul (continuous_ofReal.comp (hφ.neg.div_const 2).rexp)
-  refine (memLp_two_iff_integrable_sq_norm hm.aestronglyMeasurable).2 (hi.congr ?_)
-  refine .of_forall fun z ↦ ?_
-  dsimp only
-  rw [norm_mul, Complex.norm_real, mul_pow, Real.norm_of_nonneg (Real.exp_pos _).le,
-    sq (Real.exp _), ← Real.exp_add]
-  ring_nf
 
 /-- The closed subspace of `L²` formed by the classes of the functions `h e^{-φ/2}`, `h` entire. -/
 private theorem exists_entire_subspace {φ : Cn n → ℝ} (hφ : Continuous φ) :
@@ -72,13 +59,8 @@ private theorem exists_entire_subspace {φ : Cn n → ℝ} (hφ : Continuous φ)
         (h3.mul_continuousOn h2.continuousOn isOpen_univ.isLocallyClosed)
     have htest (χ : Cn n → ℂ) (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) (v : Cn n) :
         MemLp (fun z ↦ conj (conjWirtingerDeriv χ z v / w z)) 2 volume := by
-      have h1 : Continuous fun z ↦ conjWirtingerDeriv χ z v :=
-        (hχ.of_le (by exact_mod_cast le_top : (1 : WithTop ℕ∞) ≤ (⊤ : ℕ∞))
-          ).continuous_conjWirtingerDeriv_apply v
-      have h2 : HasCompactSupport fun z ↦ conjWirtingerDeriv χ z v := by
-        have h : HasCompactSupport (conjWirtingerDeriv χ) := hχc.mono'
-          ((subset_tsupport _).trans (tsupport_conjWirtingerDeriv_subset _))
-        exact h.comp_left (g := fun L : Cn n →L⋆[ℂ] ℂ ↦ L v) rfl
+      have h1 := (contDiff_infty.1 hχ 1).continuous_conjWirtingerDeriv_apply v
+      have h2 := hasCompactSupport_conjWirtingerDeriv_apply hχc v
       refine Continuous.memLp_of_hasCompactSupport
         (continuous_conj.comp (h1.div (continuous_ofReal.comp hwc) hw0)) ?_
       exact (h2.mul_right (f' := fun z ↦ (w z : ℂ)⁻¹)).comp_left (g := conj) (map_zero _)
@@ -134,7 +116,7 @@ private theorem exists_canonical_solution {c : ℝ} (hc : 0 < c) {φ : Cn n → 
   have hw2 (z : Cn n) : w z ^ 2 = Real.exp (-φ z) := by
     rw [hw, sq, ← Real.exp_add]; ring_nf
   obtain ⟨K, hKi, hKe, hKm⟩ := exists_entire_subspace hφ.continuous
-  have hf₁ := memLp_mul_exp hφ.continuous hu₁.continuous hi₁
+  have hf₁ := memLp_two_mul_exp_neg_half hφ.continuous hu₁.continuous.aestronglyMeasurable hi₁
   set f₁ := hf₁.toLp _ with hf₁def
   set p := K.starProjection f₁
   obtain ⟨H, hH, hpH⟩ := hKe p (K.starProjection_apply_mem f₁)
@@ -142,16 +124,8 @@ private theorem exists_canonical_solution {c : ℝ} (hc : 0 < c) {φ : Cn n → 
   set u : Cn n → ℂ := fun z ↦ u₁ z - H z with hu
   have hus : ContDiff ℝ ∞ u := hu₁.sub hHs
   have hdu (z : Cn n) : conjWirtingerDeriv u z = g z := by
-    have hH0 := (differentiableAt_iff_conjWirtingerDeriv_eq_zero
-      ((hHs.differentiable (by simp)) z)).1 (hH z)
-    rw [← hdu₁ z]
-    ext v
-    have := DFunLike.congr_fun hH0 v
-    rw [conjWirtingerDeriv_apply] at this ⊢
-    rw [conjWirtingerDeriv_apply, hu, fderiv_fun_sub (hu₁.differentiable (by simp) z)
-      (hHs.differentiable (by simp) z)]
-    simp only [sub_apply, smul_eq_mul, zero_apply] at this ⊢
-    linear_combination -this
+    rw [hu, conjWirtingerDeriv_fun_sub (hu₁.differentiable (by simp) z)
+      (hHs.differentiable (by simp) z), (hH z).conjWirtingerDeriv_eq_zero, sub_zero, hdu₁]
   have hae : (f₁ - p : Lp ℂ 2 (volume : Measure (Cn n))) =ᵐ[volume] fun z ↦ u z * w z := by
     filter_upwards [Lp.coeFn_sub f₁ p, hf₁.coeFn_toLp, hpH] with z h1 h2 h4
     rw [h1, Pi.sub_apply, hf₁def, h2, h4, hu]
@@ -163,7 +137,7 @@ private theorem exists_canonical_solution {c : ℝ} (hc : 0 < c) {φ : Cn n → 
     dsimp only
     rw [norm_mul, Complex.norm_real, mul_pow, Real.norm_eq_abs, sq_abs, hw2]
   refine ⟨u, hus, hdu, hui, fun h hh hhi ↦ ?_⟩
-  have hm := memLp_mul_exp hφ.continuous hh.continuous hhi
+  have hm := memLp_two_mul_exp_neg_half hφ.continuous hh.continuous.aestronglyMeasurable hhi
   have hhK : hm.toLp _ ∈ K := hKm h hh _ hm.coeFn_toLp
   have h0 : inner ℂ (hm.toLp _) (f₁ - p) = (0 : ℂ) :=
     K.sub_starProjection_mem_orthogonal f₁ _ hhK
@@ -442,17 +416,8 @@ private theorem localized_estimate {c κ : ℝ} (hc : 0 < c) (hκ : 0 < κ) (hκ
     hdU (fun z ↦ (he0 z).le) hexp hIi hJi
   obtain ⟨V, hVs, hdV, hVi, hVb⟩ := hormander hψ (half_pos hc) hψl hGcl hGi
   set h : Cn n → ℂ := fun z ↦ U z - V z
-  have hh : Differentiable ℂ h := fun z ↦ by
-    have hUd := hUs.differentiable (by simp) z
-    have hVd := hVs.differentiable (by simp) z
-    refine (differentiableAt_iff_conjWirtingerDeriv_eq_zero (hUd.sub hVd)).2 ?_
-    ext v
-    have := DFunLike.congr_fun (hdV z) v
-    rw [conjWirtingerDeriv_apply, conjWirtingerDeriv_apply] at this
-    change conjWirtingerDeriv (fun y ↦ U y - V y) z v = 0
-    rw [conjWirtingerDeriv_apply, fderiv_fun_sub hUd hVd]
-    simp only [sub_apply, smul_eq_mul] at this ⊢
-    linear_combination -this
+  have hh : Differentiable ℂ h := differentiable_sub_of_conjWirtingerDeriv_eq
+    (hUs.differentiable (by simp)) (hVs.differentiable (by simp)) fun z ↦ (hdV z).symm
   have hUi : Integrable fun z ↦ ‖U z‖ ^ 2 * Real.exp (-ψ z) := by
     refine hIi.congr (.of_forall fun z ↦ ?_)
     simp only [hU]

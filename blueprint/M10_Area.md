@@ -17,3 +17,4 @@ Details. `volume_eq_smul_hausdorffMeasure` of Tau Ceti is for `EuclideanSpace �
 * `μH[2m]` on `ℂᵐ` is compared with `volume` by uniqueness of Haar measure; Tau Ceti's Euclidean statement is not needed.
 * The sub-mean value inequality over a ball in `[0,∞]` is one lemma (`ofReal_le_lintegral_ball`), used for (8) and Corollary 6.2.
 
+* Local finiteness of the area measure is `isLocallyFiniteMeasure_area`, used here and in M16, M18.

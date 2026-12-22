@@ -18,3 +18,4 @@ Depends on: M14, M13, M03, M09. `n = 0` or `W = ∅`: `F = 0`, `g = 0`. Let `ρ,
 * The partition is produced with its sum property for every finite set of centres containing the relevant ones; no `finsum`.
 * The global `g` is `T⁻¹∂̄F` off `W` and its limit from the complement on `W` (`exists_eq_smul_of_local`).
 * `η = ρ/64` and `v` has norm `ρ/16 = 4η`, as above.
+* `near`, `mem_near` and `dbar_F_eq_sum` handle the finite sums over centres; `norm_sum_mul_le` gives the three bounds by counting. The circle in the normal line is `exists_normal_circle`. `levi_sub` is in `Kernel`.

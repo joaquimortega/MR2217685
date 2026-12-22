@@ -7,7 +7,6 @@ module
 
 public import FockHypersurfaces.Defs
 public import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
-public import TauCeti.Analysis.Complex.Wirtinger.WholeSpace
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 
 /-!
@@ -27,6 +26,31 @@ namespace FH
 variable {n : ℕ}
 
 open TauCeti
+
+/-- The coordinate expansion of a vector of `ℂⁿ`. -/
+theorem sum_smul_single (v : Cn n) : ∑ j, v j • EuclideanSpace.single j (1 : ℂ) = v := by
+  simpa using (EuclideanSpace.basisFun (Fin n) ℂ).sum_repr v
+
+/-- `∂_v f` has compact support if `f` has. -/
+theorem hasCompactSupport_wirtingerDeriv_apply {f : Cn n → ℂ} (hf : HasCompactSupport f)
+    (v : Cn n) : HasCompactSupport fun z ↦ wirtingerDeriv f z v := by
+  simp only [wirtingerDeriv_apply]
+  exact ((hf.fderiv_apply ℝ v).sub ((hf.fderiv_apply ℝ (I • v)).smul_left
+    (f := fun _ ↦ I))).smul_left (f := fun _ ↦ (2 : ℂ)⁻¹)
+
+/-- `∂̄_v f` has compact support if `f` has. -/
+theorem hasCompactSupport_conjWirtingerDeriv_apply {f : Cn n → ℂ} (hf : HasCompactSupport f)
+    (v : Cn n) : HasCompactSupport fun z ↦ conjWirtingerDeriv f z v := by
+  simp only [conjWirtingerDeriv_apply]
+  exact ((hf.fderiv_apply ℝ v).add ((hf.fderiv_apply ℝ (I • v)).smul_left
+    (f := fun _ ↦ I))).smul_left (f := fun _ ↦ (2 : ℂ)⁻¹)
+
+/-- Two real differentiable functions with the same `∂̄` differ by a holomorphic function. -/
+theorem differentiable_sub_of_conjWirtingerDeriv_eq {u v : Cn n → ℂ} (hu : Differentiable ℝ u)
+    (hv : Differentiable ℝ v) (h : ∀ z, conjWirtingerDeriv u z = conjWirtingerDeriv v z) :
+    Differentiable ℂ fun z ↦ u z - v z := fun z ↦
+  (differentiableAt_iff_conjWirtingerDeriv_eq_zero ((hu z).sub (hv z))).2 <| by
+    rw [conjWirtingerDeriv_sub (hu z) (hv z), h, sub_self]
 
 /-- Integration by parts for `∂̄`. -/
 theorem integral_mul_conjWirtingerDeriv {u χ : Cn n → ℂ} (hu : ContDiff ℝ 1 u)
@@ -71,8 +95,8 @@ private theorem laplacian_eq_sum_conjWirtingerDeriv {f : Cn n → ℝ} (hf : Con
   have hd : ContDiff ℝ ∞ (fderiv ℝ f) := hf.fderiv_right (by simp)
   have hz : HasFDerivAt (fderiv ℝ f) (fderiv ℝ (fderiv ℝ f) z) z :=
     (hd.differentiable (by simp) z).hasFDerivAt
-  have hs : IsSymmSndFDerivAt ℝ f z := hf.contDiffAt.isSymmSndFDerivAt
-    (by simp only [minSmoothness_of_isRCLikeNormedField]; exact WithTop.coe_le_coe.2 le_top)
+  have hs : IsSymmSndFDerivAt ℝ f z :=
+    (contDiff_infty.1 hf 2).contDiffAt.isSymmSndFDerivAt (by simp)
   have key (a : Cn n) : conjWirtingerDeriv
       (fun y ↦ (fderiv ℝ f y a : ℂ) - I * (fderiv ℝ f y (I • a) : ℂ)) z a =
       (2 : ℂ)⁻¹ * ((fderiv ℝ (fderiv ℝ f) z a a : ℂ)
@@ -121,11 +145,9 @@ theorem exists_differentiable_ae_eq {u : Cn n → ℂ} (hu : LocallyIntegrable u
       exact (h _).sub ((h _).mul_left (f := fun _ ↦ I))
     have hi (j : Fin n) : Integrable fun z ↦
         u z * conjWirtingerDeriv (χ j) z (EuclideanSpace.single j 1) := by
-      refine hu.integrable_smul_right_of_hasCompactSupport
-        (((hχ j).of_le (by exact_mod_cast le_top)).continuous_conjWirtingerDeriv_apply _) ?_
-      have h : HasCompactSupport (conjWirtingerDeriv (χ j)) := (hχc j).mono'
-        ((subset_tsupport _).trans (tsupport_conjWirtingerDeriv_subset _))
-      exact h.comp_left (g := fun L : Cn n →L⋆[ℂ] ℂ ↦ L (EuclideanSpace.single j 1)) rfl
+      exact hu.integrable_smul_right_of_hasCompactSupport
+        ((contDiff_infty.1 (hχ j) 1).continuous_conjWirtingerDeriv_apply _)
+        (hasCompactSupport_conjWirtingerDeriv_apply (hχc j) _)
     have heq : (fun x ↦ Laplacian.laplacian (φ : Cn n → ℝ) x • u x) = fun x ↦
         ∑ j, 2 * (u x * conjWirtingerDeriv (χ j) x (EuclideanSpace.single j 1)) := by
       funext x
@@ -150,7 +172,7 @@ theorem exists_differentiable_ae_eq {u : Cn n → ℂ} (hu : LocallyIntegrable u
     have h0 : ∫ x, H x * conjWirtingerDeriv χ x v = 0 := by
       rw [← h χ hχ hχc v]
       exact integral_congr_ae (huH.mono fun x hx ↦ by simp only [hx])
-    rw [integral_mul_conjWirtingerDeriv hH1 (hχ.of_le (by exact_mod_cast le_top)) hχc,
+    rw [integral_mul_conjWirtingerDeriv hH1 (contDiff_infty.1 hχ 1) hχc,
       neg_eq_zero] at h0
     rw [← h0]
     exact integral_congr_ae (.of_forall fun x ↦ by simp [χ, mul_comm])
@@ -162,6 +184,11 @@ structure IsClosedForm (g : Cn n → (Cn n →L⋆[ℂ] ℂ)) : Prop where
   closed : ∀ z v w,
     conjWirtingerDeriv (fun y ↦ g y w) z v = conjWirtingerDeriv (fun y ↦ g y v) z w
 
+/-- The values of a smooth closed form on a fixed vector are smooth. -/
+theorem IsClosedForm.contDiff_apply {g : Cn n → (Cn n →L⋆[ℂ] ℂ)} (hg : IsClosedForm g)
+    (w : Cn n) : ContDiff ℝ ∞ fun z ↦ g z w :=
+  ((ContinuousLinearMap.apply' ℂ (starRingEnd ℂ) w).restrictScalars ℝ).contDiff.comp hg.contDiff
+
 /-- The norm of an antilinear functional on `ℂⁿ` is the Euclidean norm of its coefficients. -/
 theorem norm_sq_antilinear (g : Cn n →L⋆[ℂ] ℂ) :
     ‖g‖ ^ 2 = ∑ j, ‖g (EuclideanSpace.single j 1)‖ ^ 2 := by
@@ -169,9 +196,7 @@ theorem norm_sq_antilinear (g : Cn n →L⋆[ℂ] ℂ) :
   have ha : ∑ j, ‖g (EuclideanSpace.single j 1)‖ ^ 2 = ‖a‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]
   have hv (v : Cn n) : g v = inner ℂ v a := by
-    have : v = ∑ j, v j • EuclideanSpace.single j (1 : ℂ) := by
-      ext i; simp [Finset.sum_apply, Pi.single_apply]
-    conv_lhs => rw [this]
+    conv_lhs => rw [← sum_smul_single v]
     simp [map_sum, PiLp.inner_apply, a, mul_comm]
   rw [ha]
   congr 1
@@ -191,9 +216,7 @@ theorem eq_sum_innerSLFlip (g : Cn n →L⋆[ℂ] ℂ) :
     g = ∑ j, g (EuclideanSpace.single j 1) •
       (innerSLFlip ℂ (EuclideanSpace.single j (1 : ℂ)) : Cn n →L⋆[ℂ] ℂ) := by
   ext v
-  have : v = ∑ j, v j • EuclideanSpace.single j (1 : ℂ) := by
-    ext i; simp [Finset.sum_apply, Pi.single_apply]
-  conv_lhs => rw [this]
+  conv_lhs => rw [← sum_smul_single v]
   simp [map_sum, sum_apply, mul_comm, EuclideanSpace.inner_single_right]
 
 /-- A map with values in the antilinear functionals is smooth if its values are. -/
@@ -212,22 +235,7 @@ theorem isClosedForm_dbar {u : Cn n → ℂ} (hu : ContDiff ℝ ∞ u) :
   · simp only [conjWirtingerDeriv_apply]
     have h (w : Cn n) : ContDiff ℝ ∞ fun z ↦ fderiv ℝ u z w := hd.clm_apply contDiff_const
     exact (contDiff_const (c := (2 : ℂ)⁻¹)).mul ((h v).add ((contDiff_const (c := I)).mul (h _)))
-  · have hz : HasFDerivAt (fderiv ℝ u) (fderiv ℝ (fderiv ℝ u) z) z :=
-      (hd.differentiable (by simp) z).hasFDerivAt
-    have hs : IsSymmSndFDerivAt ℝ u z := hu.contDiffAt.isSymmSndFDerivAt (by simp)
-    have key (a b : Cn n) : conjWirtingerDeriv (fun y ↦ conjWirtingerDeriv u y b) z a =
-        (4 : ℂ)⁻¹ * (fderiv ℝ (fderiv ℝ u) z a b + I * fderiv ℝ (fderiv ℝ u) z a (I • b)
-          + I * fderiv ℝ (fderiv ℝ u) z (I • a) b - fderiv ℝ (fderiv ℝ u) z (I • a) (I • b)) := by
-      have hb (b : Cn n) := hz.clm_apply (hasFDerivAt_const b z)
-      have h := ((hb b).add ((hb (I • b)).const_smul I)).const_smul (2 : ℂ)⁻¹
-      have h' : HasFDerivAt (fun y ↦ conjWirtingerDeriv u y b) _ z :=
-        h.congr_of_eventuallyEq (.of_forall fun y ↦ conjWirtingerDeriv_apply u y b)
-      rw [conjWirtingerDeriv_apply, h'.fderiv]
-      simp
-      ring_nf
-      simp
-      ring
-    rw [key, key, hs v w, hs v (I • w), hs (I • v) w, hs (I • v) (I • w)]
-    ring
+  · exact conjWirtingerDeriv_conjWirtingerDeriv_comm
+      (contDiff_infty.1 hu 2).contDiffAt w v
 
 end FH

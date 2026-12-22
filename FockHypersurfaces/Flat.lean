@@ -17,6 +17,10 @@ See `blueprint/M08_Flat.md` (Proposition 3.2 (A) of the paper).
 
 * Unitary coordinates adapted to a linear form (`exists_adapted`) and the holomorphic implicit
   function theorem (`exists_chart`, `exists_implicit`) are shared with `Division`.
+* The facts on `W` used in several modules are here: `IsDefining.isClosed_zeroSet`,
+  `IsHolomorphicOn.continuousOn` and `IsHolomorphicOn.differentiableAt_comp`.
+* The affine coordinates `(x, y) ↦ w + A (x, y)` (`coordsCLM` and the lemmas around it) are
+  shared with `Division`, `Area`, `FlatMass` and `LocalExtension`.
 * In the count of the zeros, `h (a) = ε - √(ε² - a²)` of the blueprint is replaced by the weaker
   radius `a² / ε`, which follows from the same hourglass estimate.
 * The differentiability of `γ` follows directly from the uniqueness of the zero and the implicit
@@ -31,6 +35,37 @@ open scoped ENNReal NNReal ContDiff ComplexConjugate
 namespace FH
 
 variable {n : ℕ}
+
+/-! ### The hypersurface and the functions on it -/
+
+section
+
+variable {T f : Cn n → ℂ}
+
+/-- The hypersurface `W = {T = 0}` of a defining function is closed. -/
+theorem IsDefining.isClosed_zeroSet (hT : IsDefining T) : IsClosed (zeroSet T) :=
+  isClosed_eq hT.differentiable.continuous continuous_const
+
+/-- A holomorphic function on `W` is continuous on `W`. -/
+theorem IsHolomorphicOn.continuousOn (hf : IsHolomorphicOn T f) : ContinuousOn f (zeroSet T) := by
+  intro w hw
+  obtain ⟨F, hF, he⟩ := hf w hw
+  refine (hF.continuousAt.continuousWithinAt (s := zeroSet T)).congr_of_eventuallyEq ?_
+    (he.self_of_nhds hw).symm
+  filter_upwards [mem_nhdsWithin_of_mem_nhds he, self_mem_nhdsWithin] with z h1 h2
+  exact (h1 h2).symm
+
+/-- A holomorphic function on `W`, composed with a holomorphic map into `W`, is holomorphic. -/
+theorem IsHolomorphicOn.differentiableAt_comp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (hf : IsHolomorphicOn T f) {g : E → Cn n} {x : E}
+    (hg : DifferentiableAt ℂ g x) (hW : ∀ᶠ y in 𝓝 x, g y ∈ zeroSet T) :
+    DifferentiableAt ℂ (fun y ↦ f (g y)) x := by
+  obtain ⟨F, hF, hFf⟩ := hf _ hW.self_of_nhds
+  refine (hF.differentiableAt.comp x hg).congr_of_eventuallyEq ?_
+  filter_upwards [hg.continuousAt.eventually hFf, hW] with y hy hyW
+  exact (hy hyW).symm
+
+end
 
 /-! ### Local coordinates -/
 
@@ -66,6 +101,38 @@ theorem exists_adapted {m : ℕ} {L : Cn (m + 1) →L[ℂ] ℂ} (hL : L ≠ 0) :
       (Submodule.disjoint_def.1 K.orthogonal_disjoint) _ h (eN 1).property
     have : eN 1 = 0 := Subtype.ext h0
     simp at this
+
+/-- The linear part `(x, y) ↦ A (x, y)` of the affine coordinates `(x, y) ↦ w + A (x, y)`, as a
+continuous linear map on the product. -/
+def coordsCLM {m : ℕ} (A : WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℂ] Cn (m + 1)) : Cn m × ℂ →L[ℂ] Cn (m + 1) :=
+  (A.toContinuousLinearEquiv : WithLp 2 (Cn m × ℂ) →L[ℂ] Cn (m + 1)).comp
+    ((WithLp.prodContinuousLinearEquiv 2 ℂ (Cn m) ℂ).symm :
+      Cn m × ℂ →L[ℂ] WithLp 2 (Cn m × ℂ))
+
+/-- The value of `coordsCLM`. -/
+@[simp]
+theorem coordsCLM_apply {m : ℕ} (A : WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℂ] Cn (m + 1)) (p : Cn m × ℂ) :
+    coordsCLM A p = A (WithLp.toLp 2 p) :=
+  rfl
+
+/-- The origin of the affine coordinates is `w`. -/
+theorem add_coords_zero {m : ℕ} (A : WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℂ] Cn (m + 1)) (w : Cn (m + 1)) :
+    w + A (WithLp.toLp 2 ((0 : Cn m), (0 : ℂ))) = w := by
+  rw [Prod.mk_zero_zero, WithLp.toLp_zero, map_zero, add_zero]
+
+/-- The affine coordinates preserve Lebesgue measure. -/
+theorem measurePreserving_coords {m : ℕ} (A : WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℂ] Cn (m + 1))
+    (w : Cn (m + 1)) : MeasurePreserving (fun p : Cn m × ℂ ↦ w + A (WithLp.toLp 2 p)) :=
+  let A' : WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℝ] Cn (m + 1) :=
+    { A.toLinearEquiv.restrictScalars ℝ with norm_map' := A.norm_map }
+  (measurePreserving_add_left volume w).comp
+    (A'.measurePreserving.comp (WithLp.volume_preserving_toLp (Cn m) ℂ))
+
+/-- The affine coordinates are a measurable embedding. -/
+theorem measurableEmbedding_coords {m : ℕ} (A : WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℂ] Cn (m + 1))
+    (w : Cn (m + 1)) : MeasurableEmbedding (fun p : Cn m × ℂ ↦ w + A (WithLp.toLp 2 p)) :=
+  (((WithLp.homeomorphProd 2 (Cn m) ℂ).symm.trans A.toHomeomorph).trans
+    (Homeomorph.addLeft w)).measurableEmbedding
 
 section Chart
 
@@ -151,36 +218,32 @@ theorem hasFDerivAt_comp_coords {m : ℕ} {T : Cn (m + 1) → ℂ} (hT : Differe
       ((fderiv ℂ T (w + A (WithLp.toLp 2 p))).comp
         ((A.toContinuousLinearEquiv : WithLp 2 (Cn m × ℂ) →L[ℂ] Cn (m + 1)).comp
           ((WithLp.prodContinuousLinearEquiv 2 ℂ (Cn m) ℂ).symm :
-            Cn m × ℂ →L[ℂ] WithLp 2 (Cn m × ℂ)))) p := by
-  have h : HasFDerivAt (fun q : Cn m × ℂ ↦ w + A (WithLp.toLp 2 q))
-      ((A.toContinuousLinearEquiv : WithLp 2 (Cn m × ℂ) →L[ℂ] Cn (m + 1)).comp
-          ((WithLp.prodContinuousLinearEquiv 2 ℂ (Cn m) ℂ).symm :
-            Cn m × ℂ →L[ℂ] WithLp 2 (Cn m × ℂ))) p := by
-    set L := (A.toContinuousLinearEquiv : WithLp 2 (Cn m × ℂ) →L[ℂ] Cn (m + 1)).comp
-      ((WithLp.prodContinuousLinearEquiv 2 ℂ (Cn m) ℂ).symm :
-        Cn m × ℂ →L[ℂ] WithLp 2 (Cn m × ℂ))
-    exact (L.hasFDerivAt (x := p)).const_add w
-  exact (hT _).hasFDerivAt.comp p h
+            Cn m × ℂ →L[ℂ] WithLp 2 (Cn m × ℂ)))) p :=
+  (hT _).hasFDerivAt.comp p (((coordsCLM A).hasFDerivAt (x := p)).const_add w)
+
+/-- The derivative of `T` in the affine coordinates, applied to a vector. -/
+theorem fderiv_comp_coords_apply {m : ℕ} {T : Cn (m + 1) → ℂ} (hT : Differentiable ℂ T)
+    (A : WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℂ] Cn (m + 1)) (w : Cn (m + 1)) (p v : Cn m × ℂ) :
+    fderiv ℂ (fun q ↦ T (w + A (WithLp.toLp 2 q))) p v =
+      fderiv ℂ T (w + A (WithLp.toLp 2 p)) (A (WithLp.toLp 2 v)) := by
+  rw [(hasFDerivAt_comp_coords hT A w p).fderiv]
+  rfl
 
 /-! ### Nearest points -/
 
-/-- If `w` minimises the distance from `z` to `W`, then `z - w` is normal to `W` at `w`. -/
-theorem sub_mem_orthogonal_of_forall_dist_le {T : Cn n → ℂ} (hT : IsDefining T) {z w : Cn n}
-    (hw : w ∈ zeroSet T) (hmin : ∀ w' ∈ zeroSet T, dist z w ≤ dist z w') :
-    z - w ∈ (fderiv ℂ T w).toLinearMap.kerᗮ := by
-  have hL := hT.fderiv_ne_zero w hw
-  obtain _ | m := n
-  · exact absurd (Subsingleton.elim _ _) hL
-  obtain ⟨A, -, hA0, hA1⟩ := exists_adapted hL
+/-- Every complex tangent vector `v` of `W` at `w` is the velocity of a holomorphic curve in
+`W`. -/
+private theorem exists_curve_mem_zeroSet {m : ℕ} {T : Cn (m + 1) → ℂ} (hT : IsDefining T)
+    {w v : Cn (m + 1)} (hw : w ∈ zeroSet T) (hv : fderiv ℂ T w v = 0) :
+    ∃ μ : ℂ → Cn (m + 1), μ 0 = w ∧ HasDerivAt μ v 0 ∧ ∀ᶠ s : ℂ in 𝓝 0, μ s ∈ zeroSet T := by
+  obtain ⟨A, -, hA0, hA1⟩ := exists_adapted (hT.fderiv_ne_zero w hw)
   set t : Cn m × ℂ → ℂ := fun q ↦ T (w + A (WithLp.toLp 2 q))
   have hd := hasFDerivAt_comp_coords hT.differentiable A w
-  have h00 : w + A (WithLp.toLp 2 ((0 : Cn m), (0 : ℂ))) = w := by
-    rw [Prod.mk_zero_zero, WithLp.toLp_zero, map_zero, add_zero]
+  have h00 : w + A (WithLp.toLp 2 ((0 : Cn m), (0 : ℂ))) = w := add_coords_zero A w
   have ht0 : t (0, 0) = 0 := (congrArg T h00).trans hw
   have hdt (a : Cn m) (b : ℂ) :
       fderiv ℂ t (0, 0) (a, b) = fderiv ℂ T w (A (WithLp.toLp 2 (a, b))) := by
-    rw [(hd (0, 0)).fderiv, h00]
-    rfl
+    rw [fderiv_comp_coords_apply hT.differentiable, h00]
   obtain ⟨g, hg0, hg, -⟩ := exists_implicit (t := t) (fun p ↦ (hd p).differentiableAt) ht0
     (by rwa [hdt])
   have hgd : DifferentiableAt ℂ g 0 := hg.self_of_nhds.1
@@ -197,39 +260,42 @@ theorem sub_mem_orthogonal_of_forall_dist_le {T : Cn n → ℂ} (hT : IsDefining
     have h4 : ((a, fderiv ℂ g 0 a) : Cn m × ℂ) = (a, 0) + fderiv ℂ g 0 a • (0, 1) := by simp
     rw [h4, map_add, map_smul, hdt, hdt, hA0, zero_add, smul_eq_mul] at h3
     exact (mul_eq_zero.1 h3).resolve_right hA1
+  -- `v` is the image of a vector `(a, 0)` of the tangent space
+  set a : Cn m := (A.symm v).fst
+  have hva : A (WithLp.toLp 2 (a, 0)) = v := by
+    set b : ℂ := (A.symm v).snd
+    have h1 : WithLp.toLp 2 (a, b) = A.symm v := rfl
+    have h2 : v = A (WithLp.toLp 2 (a, 0)) + b • A (WithLp.toLp 2 (0, 1)) := by
+      rw [← map_smul, ← map_add, ← WithLp.toLp_smul, ← WithLp.toLp_add]
+      simp [h1]
+    have h3 := congrArg (fderiv ℂ T w) h2
+    rw [hv, map_add, map_smul, hA0, zero_add, smul_eq_mul] at h3
+    have hb : b = 0 := (mul_eq_zero.1 h3.symm).resolve_right hA1
+    rw [hb, zero_smul, add_zero] at h2
+    exact h2.symm
+  have hsa : HasDerivAt (fun s : ℂ ↦ s • a) a 0 := by
+    simpa using (hasDerivAt_id (0 : ℂ)).smul_const a
+  have hga : HasDerivAt (fun s : ℂ ↦ g (s • a)) 0 0 := by
+    have := HasFDerivAt.comp_hasDerivAt (𝕜 := ℂ) (l := g) (f := fun s : ℂ ↦ s • a) 0
+      (by rw [zero_smul]; exact hgd.hasFDerivAt) hsa
+    rwa [hdg] at this
+  refine ⟨fun s ↦ w + A (WithLp.toLp 2 (s • a, g (s • a))), by simp only [zero_smul, hg0, h00],
+    ?_, ?_⟩
+  · rw [← hva]
+    exact ((coordsCLM A).hasFDerivAt.comp_hasDerivAt (0 : ℂ) (hsa.prodMk hga)).const_add w
+  · have : Tendsto (fun s : ℂ ↦ s • a) (𝓝 0) (𝓝 0) := by
+      simpa using hsa.continuousAt.tendsto
+    exact (this.eventually hg).mono fun s hs ↦ hs.2
+
+/-- If `w` minimises the distance from `z` to `W`, then `z - w` is normal to `W` at `w`. -/
+theorem sub_mem_orthogonal_of_forall_dist_le {T : Cn n → ℂ} (hT : IsDefining T) {z w : Cn n}
+    (hw : w ∈ zeroSet T) (hmin : ∀ w' ∈ zeroSet T, dist z w ≤ dist z w') :
+    z - w ∈ (fderiv ℂ T w).toLinearMap.kerᗮ := by
+  obtain _ | m := n
+  · exact absurd (Subsingleton.elim _ _) (hT.fderiv_ne_zero w hw)
   have hre : ∀ v : Cn (m + 1), fderiv ℂ T w v = 0 → (inner ℂ (z - w) v).re = 0 := by
     intro v hv
-    set a : Cn m := (A.symm v).fst
-    have hva : A (WithLp.toLp 2 (a, 0)) = v := by
-      set b : ℂ := (A.symm v).snd
-      have h1 : WithLp.toLp 2 (a, b) = A.symm v := rfl
-      have h2 : v = A (WithLp.toLp 2 (a, 0)) + b • A (WithLp.toLp 2 (0, 1)) := by
-        rw [← map_smul, ← map_add, ← WithLp.toLp_smul, ← WithLp.toLp_add]
-        simp [h1]
-      have h3 := congrArg (fderiv ℂ T w) h2
-      rw [hv, map_add, map_smul, hA0, zero_add, smul_eq_mul] at h3
-      have hb : b = 0 := (mul_eq_zero.1 h3.symm).resolve_right hA1
-      rw [hb, zero_smul, add_zero] at h2
-      exact h2.symm
-    set μ : ℂ → Cn (m + 1) := fun s ↦ w + A (WithLp.toLp 2 (s • a, g (s • a))) with hμ
-    have hμ0 : μ 0 = w := by simp only [hμ, zero_smul, hg0, h00]
-    have hsa : HasDerivAt (fun s : ℂ ↦ s • a) a 0 := by
-      simpa using (hasDerivAt_id (0 : ℂ)).smul_const a
-    have hga : HasDerivAt (fun s : ℂ ↦ g (s • a)) 0 0 := by
-      have := HasFDerivAt.comp_hasDerivAt (𝕜 := ℂ) (l := g) (f := fun s : ℂ ↦ s • a) 0
-        (by rw [zero_smul]; exact hgd.hasFDerivAt) hsa
-      rwa [hdg] at this
-    have hμd : HasDerivAt μ v 0 := by
-      set M := (A.toContinuousLinearEquiv : WithLp 2 (Cn m × ℂ) →L[ℂ] Cn (m + 1)).comp
-        ((WithLp.prodContinuousLinearEquiv 2 ℂ (Cn m) ℂ).symm :
-          Cn m × ℂ →L[ℂ] WithLp 2 (Cn m × ℂ))
-      have h := (M.hasFDerivAt.comp_hasDerivAt (0 : ℂ) (hsa.prodMk hga)).const_add w
-      rw [← hva]
-      exact h
-    have hμW : ∀ᶠ s : ℂ in 𝓝 0, μ s ∈ zeroSet T := by
-      have : Tendsto (fun s : ℂ ↦ s • a) (𝓝 0) (𝓝 0) := by
-        simpa using hsa.continuousAt.tendsto
-      exact (this.eventually hg).mono fun s hs ↦ hs.2
+    obtain ⟨μ, hμ0, hμd, hμW⟩ := exists_curve_mem_zeroSet hT hw hv
     have hμ' : HasDerivAt μ v ((0 : ℝ) : ℂ) := by rwa [ofReal_zero]
     have hμr : HasDerivAt (fun r : ℝ ↦ z - μ r) (-v) 0 := by
       have h := HasDerivAt.scomp (0 : ℝ) hμ' (ofRealCLM.hasDerivAt)
@@ -270,14 +336,11 @@ theorem eq_of_forall_dist_le_of_normal {T : Cn n → ℂ} (hT : IsDefining T) {�
   exact hε.injective w' hw' w hw _ (sub_mem_orthogonal_of_forall_dist_le hT hw' hmin) ν hν hle hνε
     (add_sub_cancel _ _)
 
-theorem isClosed_zeroSet {T : Cn n → ℂ} (hT : IsDefining T) : IsClosed (zeroSet T) :=
-  isClosed_eq hT.differentiable.continuous continuous_const
-
 /-- A nearest point of the hypersurface exists. -/
 theorem exists_forall_dist_le {T : Cn n → ℂ} (hT : IsDefining T) (hW : (zeroSet T).Nonempty)
     (z : Cn n) : ∃ w ∈ zeroSet T, infDist z (zeroSet T) = dist z w ∧
       ∀ w' ∈ zeroSet T, dist z w ≤ dist z w' := by
-  obtain ⟨w, hw, h⟩ := (isClosed_zeroSet hT).exists_infDist_eq_dist hW z
+  obtain ⟨w, hw, h⟩ := hT.isClosed_zeroSet.exists_infDist_eq_dist hW z
   exact ⟨w, hw, h, fun w' hw' ↦ h ▸ infDist_le_dist_of_mem hw'⟩
 
 /-- The normal discs of a uniformly flat hypersurface: `w` is the only point of `W` at distance
@@ -514,6 +577,48 @@ theorem exists_simple_zero_of_finsum_divisor {f : ℂ → ℂ} (hf : Differentia
     have := hpos y' hy' h0
     omega
 
+/-- On the normal line at `w` itself, `T` has exactly one zero, counted with multiplicity, in a
+disc of radius `r < ε`. -/
+private theorem finsum_divisor_normal_eq_one {m : ℕ} {T : Cn (m + 1) → ℂ} (hT : IsDefining T)
+    {ε : ℝ} (hε : IsUniformlyFlat ε T) {w : Cn (m + 1)} (hw : w ∈ zeroSet T)
+    {A : WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℂ] Cn (m + 1)}
+    (hA : ∀ y : ℂ, A (WithLp.toLp 2 (0, y)) ∈ (fderiv ℂ T w).toLinearMap.kerᗮ)
+    (hA1 : fderiv ℂ T w (A (WithLp.toLp 2 (0, 1))) ≠ 0) {r : ℝ} (hr0 : 0 < r) (hrε : r < ε) :
+    ∑ᶠ u, MeromorphicOn.divisor (fun y ↦ T (w + A (WithLp.toLp 2 ((0 : Cn m), y))))
+      (closedBall 0 r) u = 1 := by
+  set t : Cn m × ℂ → ℂ := fun q ↦ T (w + A (WithLp.toLp 2 q))
+  change ∑ᶠ u, MeromorphicOn.divisor (fun y ↦ t (0, y)) (closedBall 0 r) u = 1
+  have hd := hasFDerivAt_comp_coords hT.differentiable A w
+  have hslice : Differentiable ℂ fun y ↦ t (0, y) := fun y ↦
+    (hd (0, y)).differentiableAt.comp y (by fun_prop)
+  have hmer : MeromorphicOn (fun y ↦ t (0, y)) (closedBall 0 r) := fun y _ ↦
+    (hslice.analyticAt y).meromorphicAt
+  have h00 : w + A (WithLp.toLp 2 ((0 : Cn m), (0 : ℂ))) = w := add_coords_zero A w
+  have ht00 : t (0, 0) = 0 := (congrArg T h00).trans hw
+  have hder : HasDerivAt (fun y ↦ t (0, y)) (fderiv ℂ T w (A (WithLp.toLp 2 (0, 1)))) 0 := by
+    have h := HasFDerivAt.comp_hasDerivAt (𝕜 := ℂ) (l := t)
+      (f := fun y : ℂ ↦ ((0 : Cn m), y)) 0 (hd (0, 0))
+      ((hasDerivAt_const _ _).prodMk (hasDerivAt_id _))
+    rw [h00] at h
+    exact h
+  have hu0 : ∀ u, u ≠ 0 → MeromorphicOn.divisor (fun y ↦ t (0, y)) (closedBall 0 r) u = 0 := by
+    intro u hu
+    by_cases hur : u ∈ closedBall (0 : ℂ) r
+    · have hne : t (0, u) ≠ 0 := by
+        intro h0
+        rw [mem_closedBall_zero_iff] at hur
+        have := norm_le_of_mem_zeroSet hT hε hw hA (hur.trans_lt hrε) h0
+        rw [norm_zero, zero_pow two_ne_zero, zero_div, norm_le_zero_iff] at this
+        exact hu this
+      rw [MeromorphicOn.divisor_apply hmer hur, (hslice.analyticAt u).meromorphicOrderAt_eq,
+        (hslice.analyticAt u).analyticOrderAt_eq_zero.2 hne]
+      rfl
+    · exact Function.locallyFinsuppWithin.apply_eq_zero_of_notMem _ hur
+  rw [finsum_eq_single _ 0 hu0, MeromorphicOn.divisor_apply hmer (mem_closedBall_self hr0.le),
+    (hslice.analyticAt 0).meromorphicOrderAt_eq,
+    (hslice.analyticAt 0).analyticOrderAt_eq_one_of_zero_deriv_ne_zero ht00 (hder.deriv ▸ hA1)]
+  rfl
+
 /-- In adapted coordinates at `w`, each normal line over `‖x‖ < ε` carries exactly one point of `W`
 in the disc `‖y‖ < ε`, and it is a simple zero of `T`. -/
 theorem exists_unique_zero {m : ℕ} {T : Cn (m + 1) → ℂ} (hT : IsDefining T) {ε : ℝ}
@@ -553,38 +658,8 @@ theorem exists_unique_zero {m : ℕ} {T : Cn (m + 1) → ℂ} (hT : IsDefining T
   have hslice (x : Cn m) : Differentiable ℂ fun y ↦ t (x, y) := fun y ↦
     (ht (x, y)).comp y (by fun_prop)
   have h0a : (0 : Cn m) ∈ ball (0 : Cn m) a := mem_ball_self ha0
-  have hN0 : ∑ᶠ u, MeromorphicOn.divisor (fun y ↦ t (0, y)) (closedBall 0 r) u = 1 := by
-    have h00 : w + A (WithLp.toLp 2 ((0 : Cn m), (0 : ℂ))) = w := by
-      rw [Prod.mk_zero_zero, WithLp.toLp_zero, map_zero, add_zero]
-    have ht00 : t (0, 0) = 0 := (congrArg T h00).trans hw
-    have hder : HasDerivAt (fun y ↦ t (0, y)) (fderiv ℂ T w (A (WithLp.toLp 2 (0, 1)))) 0 := by
-      have h := HasFDerivAt.comp_hasDerivAt (𝕜 := ℂ) (l := t)
-        (f := fun y : ℂ ↦ ((0 : Cn m), y)) 0 (hd (0, 0))
-        ((hasDerivAt_const _ _).prodMk (hasDerivAt_id _))
-      rw [h00] at h
-      exact h
-    have hu0 : ∀ u, u ≠ 0 → MeromorphicOn.divisor (fun y ↦ t (0, y)) (closedBall 0 r) u = 0 := by
-      intro u hu
-      by_cases hur : u ∈ closedBall (0 : ℂ) r
-      · have hne : t (0, u) ≠ 0 := by
-          intro h0
-          rw [mem_closedBall_zero_iff] at hur
-          have := norm_le_of_mem_zeroSet hT hε hw hA (hur.trans_lt hrε) h0
-          rw [norm_zero, zero_pow two_ne_zero, zero_div, norm_le_zero_iff] at this
-          exact hu this
-        rw [MeromorphicOn.divisor_apply (fun y _ ↦ ((hslice 0).analyticAt y).meromorphicAt) hur,
-          ((hslice 0).analyticAt u).meromorphicOrderAt_eq,
-          ((hslice 0).analyticAt u).analyticOrderAt_eq_zero.2 hne]
-        rfl
-      · exact Function.locallyFinsuppWithin.apply_eq_zero_of_notMem _ hur
-    rw [finsum_eq_single _ 0 hu0, MeromorphicOn.divisor_apply
-      (fun y _ ↦ ((hslice 0).analyticAt y).meromorphicAt) (mem_closedBall_self hr0.le),
-      ((hslice 0).analyticAt 0).meromorphicOrderAt_eq,
-      ((hslice 0).analyticAt 0).analyticOrderAt_eq_one_of_zero_deriv_ne_zero ht00
-        (hder.deriv ▸ hA1)]
-    rfl
   have hN : ∑ᶠ u, MeromorphicOn.divisor (fun y ↦ t (x, y)) (closedBall 0 r) u = 1 := by
-    rw [← hN0]
+    rw [← finsum_divisor_normal_eq_one hT hε hw hA hA1 hr0 hrε]
     exact finsum_divisor_eq_of_zeros_le ht hh0 hhr hrR
       (fun x hx y hy ↦ hzero x hx y (hy.trans_lt hRε)) (mem_ball_zero_iff.2 hxa) h0a
   obtain ⟨y, hyr, hy0, hdy, huniq⟩ := exists_simple_zero_of_finsum_divisor (hslice x)
@@ -648,6 +723,7 @@ structure GraphChart {m : ℕ} (T : Cn (m + 1) → ℂ) (w : Cn (m + 1)) (ρ : �
   mem_iff : ∀ x ∈ ball (0 : Cn m) ρ, ∀ y : ℂ, ‖y‖ < ρ →
     (w + A (WithLp.toLp 2 (x, y)) ∈ zeroSet T ↔ y = γ x)
 
+/-- A uniformly flat hypersurface has a chart of any size `ρ ≤ ε / 16` at each of its points. -/
 theorem nonempty_graphChart {m : ℕ} {T : Cn (m + 1) → ℂ} (hT : IsDefining T) {ε : ℝ}
     (hε : IsUniformlyFlat ε T) {w : Cn (m + 1)} (hw : w ∈ zeroSet T) {ρ : ℝ}
     (hρε : ρ ≤ ε / 16) : Nonempty (GraphChart T w ρ) := by

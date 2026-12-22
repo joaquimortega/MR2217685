@@ -27,11 +27,9 @@ theorem sum_eq_sum_of_forall_ne_zero {α β : Type*} [AddCommMonoid β] {f : α 
     {t u : Finset α} (ht : ↑t ⊆ s) (hu : ↑u ⊆ s) (h : ∀ a ∈ s, f a ≠ 0 → a ∈ t ∧ a ∈ u) :
     ∑ a ∈ t, f a = ∑ a ∈ u, f a := by
   classical
-  rw [← Finset.sum_filter_ne_zero t, ← Finset.sum_filter_ne_zero u]
-  congr 1
-  ext a
-  simp only [Finset.mem_filter]
-  exact ⟨fun ha ↦ ⟨(h a (ht ha.1) ha.2).2, ha.2⟩, fun ha ↦ ⟨(h a (hu ha.1) ha.2).1, ha.2⟩⟩
+  exact Finset.sum_congr_of_eq_on_inter
+    (fun a ha hu' ↦ by_contra fun hne ↦ hu' (h a (ht ha) hne).2)
+    (fun a ha ht' ↦ by_contra fun hne ↦ ht' (h a (hu ha) hne).1) fun _ _ _ ↦ rfl
 
 /-- A maximal `δ`-separated subset of `W`. -/
 theorem exists_separated_net (W : Set (Cn n)) {δ : ℝ} (hδ : 0 < δ) :

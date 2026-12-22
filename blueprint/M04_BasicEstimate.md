@@ -11,5 +11,7 @@ Depends on: M01, M03. `∂ⱼ, ∂̄ⱼ` are `wirtingerDeriv`, `conjWirtingerDer
 Library: `conjWirtingerDeriv_wirtingerDeriv_eq_leviForm` (in the file) gives `∂̄ₖ∂ⱼφ = leviForm φ z eₖ eⱼ`; `leviForm` is antilinear in the *first* variable. The index order in 5 matters.
 
 ## Implementation notes
-Item 3 is done termwise (`integral_delta_mul_conj_delta`), and item 4 pointwise on the real part after summation (`le_re_sum`), so no reality argument for the double sum is needed.
-`levi_eq_re_leviForm` (M01) is used for item 5.
+* Item 2 is `TauCeti.wirtingerDeriv_conjWirtingerDeriv_comm`.
+* Item 3 is done termwise (`integral_delta_mul_conj_delta`), and item 4 pointwise on the real part after summation (`le_re_sum`),
+  so no reality argument for the double sum is needed. `levi_eq_re_leviForm` (M01) is used for item 5.
+* `conjWirtingerDeriv_wirtingerDeriv_eq_leviForm` is a copy from a Tau Ceti module which is not prebuilt.

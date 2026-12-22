@@ -19,3 +19,4 @@ Library: `AnalyticOnNhd.log_norm_le_circleAverage_log_norm` (`TauCeti/Analysis/C
   on a complex line through `z₀` are discrete.
 * The constant is `N = |m| + 2C_W/V + 1`. The bound on the sphere is `integral_log_add_le`, and the extension of `F|_W` is
   `exists_small_extension`.
+* For fixed `τ` the estimate is `log_norm_sub_le_of_isDominating`; `norm_le_of_isDominating` only lets `τ → 0`. In the sampling estimate the radius is `exists_radius_exp_lt` and the final contradiction is `not_exists_small_extension`.

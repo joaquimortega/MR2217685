@@ -42,6 +42,34 @@ private theorem lineMass_nonneg {m M : ℝ} {φ : Cn 2 → ℝ} (hφ : IsWeight 
     (hφ2 : ContDiff ℝ 2 φ) (γ w : ℂ) (r : ℝ) : 0 ≤ lineMass φ γ w r :=
   integral_nonneg fun ζ ↦ hφ.pos.le.trans (levi_schur hφ hφ2 !₂[γ, ζ]).1.1
 
+/-- Entire functions `g γ` on the lines `{γ} × ℂ`, `γ ∈ Γ`, define a holomorphic function on
+`Γ × ℂ`. -/
+private theorem isHolomorphicOn_lines {δ : ℝ} {Γ : Set ℂ} {σ : ℂ → ℂ} (hΓ : IsSeparated δ Γ)
+    (h0 : ∀ z, σ z = 0 ↔ z ∈ Γ) {g : ℂ → Cn 1 → ℂ} (hg : ∀ γ ∈ Γ, Differentiable ℂ (g γ)) :
+    IsHolomorphicOn (fun x : Cn 2 ↦ σ (x 0)) fun x ↦ g (x 0) (!₂[x 1]) := by
+  intro w hw
+  have hwΓ : w 0 ∈ Γ := (h0 _).1 hw
+  have hL : (fun x : Cn 2 ↦ (!₂[x 1] : Cn 1)) =
+      (EuclideanSpace.proj (𝕜 := ℂ) (1 : Fin 2)).smulRight (EuclideanSpace.single 0 1) := by
+    ext x i
+    rw [Subsingleton.elim i 0]
+    simp
+  have hd : Differentiable ℂ fun x : Cn 2 ↦ g (w 0) (!₂[x 1]) := by
+    refine (hg _ hwΓ).comp ?_
+    rw [hL]
+    exact ContinuousLinearMap.differentiable _
+  obtain ⟨G, hG, hGe⟩ := isHolomorphicOn_of_differentiable
+    (T := fun x : Cn 2 ↦ σ (x 0)) hd w hw
+  refine ⟨G, hG, ?_⟩
+  have hc0 : Continuous fun x : Cn 2 ↦ x 0 :=
+    (EuclideanSpace.proj (𝕜 := ℂ) (0 : Fin 2)).continuous
+  filter_upwards [hGe, hc0.continuousAt.eventually (ball_mem_nhds (w 0) hΓ.1)] with x hx hx0 hxW
+  have h2 : x 0 = w 0 := by
+    by_contra h
+    exact (hΓ.2 _ ((h0 _).1 hxW) _ hwΓ h).not_gt (mem_ball.1 hx0)
+  rw [hx hxW]
+  simp only [h2]
+
 /-- **Theorem 3** (p. 104), corrected. Differences from the printed statement: `φ` is of class
 `C²`; `Γ` is assumed to be separated (this does not follow from the separation of `Σ`); the `Λ_γ`
 are separated and their densities are `≤ 1 - c` uniformly in `γ`, at a common scale `s`, with the
@@ -107,29 +135,7 @@ theorem theorem3 {m M δ c r s : ℝ} {φ : Cn 2 → ℝ} (hφ : IsWeight m M φ
       rw [Subsingleton.elim i 0]
       rfl
     simp [hf, this]
-  have hfh : IsHolomorphicOn (fun x : Cn 2 ↦ σ (x 0)) f := by
-    intro w hw
-    have hwΓ : w 0 ∈ Γ := (h0 _).1 hw
-    have hd : Differentiable ℂ fun x : Cn 2 ↦ g (w 0) (!₂[x 1]) := by
-      have hL : (fun x : Cn 2 ↦ (!₂[x 1] : Cn 1)) =
-          (EuclideanSpace.proj (𝕜 := ℂ) (1 : Fin 2)).smulRight (EuclideanSpace.single 0 1) := by
-        ext x i
-        rw [Subsingleton.elim i 0]
-        simp
-      refine (hgd _ hwΓ).comp ?_
-      rw [hL]
-      exact ContinuousLinearMap.differentiable _
-    obtain ⟨G, hG, hGe⟩ := isHolomorphicOn_of_differentiable
-      (T := fun x : Cn 2 ↦ σ (x 0)) hd w hw
-    refine ⟨G, hG, ?_⟩
-    have hc0 : Continuous fun x : Cn 2 ↦ x 0 :=
-      (EuclideanSpace.proj (𝕜 := ℂ) (0 : Fin 2)).continuous
-    filter_upwards [hGe, hc0.continuousAt.eventually (ball_mem_nhds (w 0) hΓ.1)] with x hx hx0 hxW
-    have h2 : x 0 = w 0 := by
-      by_contra h
-      exact (hΓ.2 _ ((h0 _).1 hxW) _ hwΓ h).not_gt (mem_ball.1 hx0)
-    rw [hx hxW, hf]
-    simp only [h2]
+  have hfh : IsHolomorphicOn (fun x : Cn 2 ↦ σ (x 0)) f := isHolomorphicOn_lines hΓ h0 hgd
   have htr : traceNorm φ p (fun x : Cn 2 ↦ σ (x 0)) f < ⊤ := by
     rw [Hb φ σ Γ hφ.continuous hT h0 hΓ.countable f hfh fun γ hγ ↦ by
       rw [hline]

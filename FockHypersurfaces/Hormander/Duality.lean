@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockHypersurfaces.Hormander.Estimate
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The weak solution of `∂̄u = g`, by duality
@@ -57,16 +58,14 @@ theorem exists_inner_eq_of_bound {H : Type*} [NormedAddCommGroup H] [InnerProduc
     rw [this]
     simp only [F, LinearMap.mkContinuous_apply, hf₀]
 
-theorem norm_sq_toLp_wMeas {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : Cn n → ℝ}
+/-- The squared norm in `L²(e^{-φ} dV)` as a weighted integral. -/
+theorem norm_sq_toLp_wMeas {E : Type*} [NormedAddCommGroup E] {φ : Cn n → ℝ}
     (hφ : Continuous φ) {f : Cn n → E} (hf : MemLp f 2 (wMeas φ)) :
     ‖hf.toLp f‖ ^ 2 = ∫ z, ‖f z‖ ^ 2 * Real.exp (-φ z) := by
-  rw [Lp.norm_toLp, hf.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
-    ENNReal.toReal_ofReal (by positivity)]
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-  rw [← Real.rpow_natCast, ← Real.rpow_mul (integral_nonneg fun _ ↦ by positivity),
-    integral_wMeas hφ]
-  norm_num [mul_comm]
+  rw [MemLp.norm_toLp_sq, integral_wMeas hφ]
+  simp only [smul_eq_mul, mul_comm]
 
+/-- The inner product in `L²(e^{-φ} dV)` as a weighted integral. -/
 theorem inner_toLp_wMeas {φ : Cn n → ℝ} (hφ : Continuous φ) {a b : Cn n → ℂ}
     (ha : MemLp a 2 (wMeas φ)) (hb : MemLp b 2 (wMeas φ)) :
     inner ℂ (ha.toLp a) (hb.toLp b) = ∫ z, b z * conj (a z) * Real.exp (-φ z) := by
@@ -81,10 +80,12 @@ theorem inner_toLp_wMeas {φ : Cn n → ℝ} (hφ : Continuous φ) {a b : Cn n �
 /-- A form with coefficients `f j`, as a function with values in `ℂⁿ`. -/
 def formFun (f : Fin n → Cn n → ℂ) (z : Cn n) : Cn n := WithLp.toLp 2 fun j ↦ f j z
 
+/-- A form with coefficients in `L²(e^{-φ} dV)` is in `L²(e^{-φ} dV; ℂⁿ)`. -/
 theorem memLp_formFun {φ : Cn n → ℝ} {f : Fin n → Cn n → ℂ}
     (hf : ∀ j, MemLp (f j) 2 (wMeas φ)) : MemLp (formFun f) 2 (wMeas φ) :=
   MemLp.of_eval_piLp fun j ↦ hf j
 
+/-- The inner product of two forms in `L²(e^{-φ} dV; ℂⁿ)` as a weighted integral. -/
 theorem inner_formFun {φ : Cn n → ℝ} (hφ : Continuous φ) {f g : Fin n → Cn n → ℂ}
     (hf : MemLp (formFun f) 2 (wMeas φ)) (hg : MemLp (formFun g) 2 (wMeas φ)) :
     inner ℂ (hf.toLp _) (hg.toLp _) =
@@ -104,17 +105,15 @@ def curlTest (φ : Cn n → ℝ) (i j : Fin n) (χ : Cn n → ℂ) (l : Fin n) (
   Real.exp (φ z) * ((Pi.single j (conj (conjWirtingerDeriv χ z (cbasis i))) : Fin n → ℂ) l -
     (Pi.single i (conj (conjWirtingerDeriv χ z (cbasis j))) : Fin n → ℂ) l)
 
+/-- The coefficients of `curlTest` belong to `L²(e^{-φ} dV)`. -/
 theorem memLp_curlTest {φ : Cn n → ℝ} (hφ : Continuous φ) (i j : Fin n) {χ : Cn n → ℂ}
     (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) (l : Fin n) :
     MemLp (curlTest φ i j χ l) 2 (wMeas φ) := by
   have := isLocallyFiniteMeasure_wMeas hφ
-  have hd := hχ.continuous_fderiv (by simp)
-  have hc : ∀ i : Fin n, Continuous fun z ↦ conj (conjWirtingerDeriv χ z (cbasis i)) := fun i ↦ by
-    simp only [conjWirtingerDeriv_apply]
-    exact continuous_conj.comp (((hd.clm_apply continuous_const).add
-      ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹)
+  have hc : ∀ i : Fin n, Continuous fun z ↦ conj (conjWirtingerDeriv χ z (cbasis i)) := fun i ↦
+    continuous_conj.comp ((contDiff_infty.1 hχ 1).continuous_conjWirtingerDeriv_apply _)
   have h0 : ∀ z ∉ tsupport χ, ∀ i : Fin n, conj (conjWirtingerDeriv χ z (cbasis i)) = 0 :=
-    fun z hz i ↦ by simp [conjWirtingerDeriv_apply, fderiv_of_notMem_tsupport ℝ hz]
+    fun z hz i ↦ by simp [conjWirtingerDeriv_of_notMem_tsupport hz]
   have hs : ∀ (a b : Fin n), Continuous fun z ↦
       (Pi.single a (conj (conjWirtingerDeriv χ z (cbasis b))) : Fin n → ℂ) l := fun a b ↦
     (continuous_apply l).comp ((continuous_single a).comp (hc b))
@@ -124,6 +123,7 @@ theorem memLp_curlTest {φ : Cn n → ℝ} (hφ : Continuous φ) (i j : Fin n) {
   · by_contra h
     exact hz (by simp [curlTest, h0 z h])
 
+/-- Pairing with `curlTest` gives the weak form of `∂̄ᵢfⱼ - ∂̄ⱼfᵢ`. -/
 theorem inner_curlTest {φ : Cn n → ℝ} (hφ : Continuous φ) (i j : Fin n) {χ : Cn n → ℂ}
     (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) {f : Fin n → Cn n → ℂ}
     (hf : MemLp (formFun f) 2 (wMeas φ)) :
@@ -132,8 +132,7 @@ theorem inner_curlTest {φ : Cn n → ℝ} (hφ : Continuous φ) (i j : Fin n) {
         f i z * conjWirtingerDeriv χ z (cbasis j)) := by
   rw [inner_formFun hφ]
   refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  have h1 : (Real.exp (φ z) : ℂ) * Real.exp (-φ z) = 1 := by
-    rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
+  have h1 := ofReal_exp_mul_exp_neg (φ z)
   have h2 : ∑ l, f l z * conj (curlTest φ i j χ l z) = Real.exp (φ z) *
       (f j z * conjWirtingerDeriv χ z (cbasis i) -
         f i z * conjWirtingerDeriv χ z (cbasis j)) := by
@@ -151,10 +150,12 @@ def closedForms (φ : Cn n → ℝ) : Submodule ℂ (Lp (Cn n) 2 (wMeas φ)) :=
   (Submodule.span ℂ {h | ∃ (i j : Fin n) (χ : Cn n → ℂ), ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧
     h =ᵐ[wMeas φ] formFun (curlTest φ i j χ)})ᗮ
 
+/-- The closed forms are an orthogonal complement, hence admit an orthogonal projection. -/
 instance (φ : Cn n → ℝ) : (closedForms φ).HasOrthogonalProjection := by
   unfold closedForms
   infer_instance
 
+/-- A form is in `closedForms` exactly when it is `∂̄`-closed in the sense of distributions. -/
 theorem mem_closedForms_iff {φ : Cn n → ℝ} (hφ : Continuous φ) {f : Fin n → Cn n → ℂ}
     (hf : MemLp (formFun f) 2 (wMeas φ)) :
     hf.toLp _ ∈ closedForms φ ↔ ∀ i j, ∀ χ : Cn n → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
@@ -182,24 +183,15 @@ theorem integral_curl_of_isClosedForm {g : Cn n → (Cn n →L⋆[ℂ] ℂ)} (hg
     (i j : Fin n) {χ : Cn n → ℂ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) :
     ∫ z, (g z (cbasis j) * conjWirtingerDeriv χ z (cbasis i) -
       g z (cbasis i) * conjWirtingerDeriv χ z (cbasis j)) = 0 := by
-  have hgv : ∀ w : Cn n, ContDiff ℝ ∞ fun z ↦ g z w := fun w ↦
-    ((ContinuousLinearMap.apply' ℂ (starRingEnd ℂ) w).restrictScalars ℝ).contDiff.comp hg.contDiff
-  have hd := hχ.continuous_fderiv (by simp)
   have hint : ∀ a b : Fin n,
-      Integrable fun z ↦ g z (cbasis a) * conjWirtingerDeriv χ z (cbasis b) := by
-    intro a b
-    have hc : Continuous fun z ↦ conjWirtingerDeriv χ z (cbasis b) := by
-      simp only [conjWirtingerDeriv_apply]
-      exact ((hd.clm_apply continuous_const).add
-        ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
-    refine ((hgv _).continuous.mul hc).integrable_of_hasCompactSupport
-      (HasCompactSupport.mul_left ?_)
-    refine HasCompactSupport.of_support_subset_isCompact hχc.isCompact fun z hz ↦ ?_
-    by_contra h
-    exact hz (by simp [conjWirtingerDeriv_apply, fderiv_of_notMem_tsupport ℝ h])
+      Integrable fun z ↦ g z (cbasis a) * conjWirtingerDeriv χ z (cbasis b) := fun a b ↦
+    ((hg.contDiff_apply _).continuous.mul
+      ((contDiff_infty.1 hχ 1).continuous_conjWirtingerDeriv_apply _))
+      |>.integrable_of_hasCompactSupport
+        (hasCompactSupport_conjWirtingerDeriv_apply hχc _).mul_left
   have h1 : ContDiff ℝ 1 χ := hχ.of_le (by exact_mod_cast le_top)
   have hg1 : ∀ w : Cn n, ContDiff ℝ 1 fun z ↦ g z w := fun w ↦
-    (hgv w).of_le (by exact_mod_cast le_top)
+    contDiff_infty.1 (hg.contDiff_apply w) 1
   rw [integral_sub (hint j i) (hint i j), integral_mul_conjWirtingerDeriv (hg1 _) h1 hχc,
     integral_mul_conjWirtingerDeriv (hg1 _) h1 hχc]
   simp only [hg.closed _ (cbasis i) (cbasis j), sub_self]
@@ -223,18 +215,10 @@ theorem norm_sq_starProjection_le {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ
       ∫ z, (∑ j, conjWirtingerDeriv w z (cbasis j) * conj (β j z)) * Real.exp (-φ z) =
         ∫ z, w z * conj (dbarAdj φ α z) * Real.exp (-φ z) := by
     intro w hw hwc
-    have hd := hw.continuous_fderiv (by simp)
     have hdw : ∀ j : Fin n,
-        MemLp (fun z ↦ conjWirtingerDeriv w z (cbasis j)) 2 (wMeas φ) := by
-      intro j
-      have hc : Continuous fun z ↦ conjWirtingerDeriv w z (cbasis j) := by
-        simp only [conjWirtingerDeriv_apply]
-        exact ((hd.clm_apply continuous_const).add
-          ((hd.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
-      refine hc.memLp_of_hasCompactSupport
-        (HasCompactSupport.of_support_subset_isCompact hwc.isCompact fun z hz ↦ ?_)
-      by_contra h
-      exact hz (by simp [conjWirtingerDeriv_apply, fderiv_of_notMem_tsupport ℝ h])
+        MemLp (fun z ↦ conjWirtingerDeriv w z (cbasis j)) 2 (wMeas φ) := fun j ↦
+      ((contDiff_infty.1 hw 1).continuous_conjWirtingerDeriv_apply _).memLp_of_hasCompactSupport
+        (hasCompactSupport_conjWirtingerDeriv_apply hwc _)
     have hD := memLp_formFun hdw
     have hDm : hD.toLp _ ∈ closedForms φ := (mem_closedForms_iff hφ' hD).2
       fun i j χ hχ hχc ↦ integral_curl_of_isClosedForm (isClosedForm_dbar hw) i j hχ hχc
@@ -254,21 +238,21 @@ def testForms (n : ℕ) : Submodule ℂ (Fin n → Cn n → ℂ) where
   smul_mem' a _ h := ⟨fun j ↦ (h.1 j).const_smul a, fun j ↦
     (h.2 j).comp_left (g := fun x : ℂ ↦ a • x) (smul_zero a)⟩
 
+/-- `dbarAdj` is additive on test forms. -/
 theorem dbarAdj_add {φ : Cn n → ℝ} {α α' : Fin n → Cn n → ℂ} (hα : α ∈ testForms n)
     (hα' : α' ∈ testForms n) (z : Cn n) :
     dbarAdj φ (α + α') z = dbarAdj φ α z + dbarAdj φ α' z := by
   have h : ∀ j, wirtingerDeriv (α j + α' j) z (cbasis j) =
       wirtingerDeriv (α j) z (cbasis j) + wirtingerDeriv (α' j) z (cbasis j) := by
     intro j
-    have h1 := (((hα.1 j).differentiable (by simp) z).hasFDerivAt).add
-      (((hα'.1 j).differentiable (by simp) z).hasFDerivAt)
-    rw [wirtingerDeriv_apply, wirtingerDeriv_apply, wirtingerDeriv_apply, h1.fderiv]
-    simp only [add_apply, smul_eq_mul]
-    ring
+    rw [wirtingerDeriv_add ((hα.1 j).differentiable (by simp) z)
+      ((hα'.1 j).differentiable (by simp) z)]
+    rfl
   simp only [dbarAdj, h, Pi.add_apply, ← neg_add, ← Finset.sum_add_distrib]
   congr 1
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
+/-- `dbarAdj` commutes with complex scalars on test forms. -/
 theorem dbarAdj_smul {φ : Cn n → ℝ} {α : Fin n → Cn n → ℂ} (hα : α ∈ testForms n) (a : ℂ)
     (z : Cn n) : dbarAdj φ (a • α) z = a * dbarAdj φ α z := by
   have h : ∀ j, wirtingerDeriv (a • α j) z (cbasis j) =
@@ -282,14 +266,12 @@ theorem dbarAdj_smul {φ : Cn n → ℝ} {α : Fin n → Cn n → ℂ} (hα : α
   congr 1
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
+/-- The adjoint of a test form is in `L²(e^{-φ} dV)`. -/
 theorem memLp_dbarAdj {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {α : Fin n → Cn n → ℂ}
     (hα : α ∈ testForms n) : MemLp (dbarAdj φ α) 2 (wMeas φ) := by
   have := isLocallyFiniteMeasure_wMeas hφ.continuous
-  have hd : ∀ j, Continuous fun z ↦ wirtingerDeriv (α j) z (cbasis j) := fun j ↦ by
-    have h := (hα.1 j).continuous_fderiv (by simp)
-    simp only [wirtingerDeriv_apply]
-    exact ((h.clm_apply continuous_const).sub
-      ((h.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
+  have hd : ∀ j, Continuous fun z ↦ wirtingerDeriv (α j) z (cbasis j) := fun j ↦
+    (contDiff_infty.1 (hα.1 j) 1).continuous_wirtingerDeriv_apply _
   have hc : Continuous (dbarAdj φ α) :=
     (continuous_finsetSum _ fun j _ ↦ (hd j).sub
       ((continuous_wirtingerDeriv_ofReal hφ _).mul (hα.1 j).continuous)).neg
@@ -312,8 +294,7 @@ theorem exists_weak_solution {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {c 
           ∫ z, (∑ j, g z (cbasis j) * conj (α j z)) * Real.exp (-φ z) := by
   have hφ' := hφ.continuous
   have := isLocallyFiniteMeasure_wMeas hφ'
-  have hgv : ∀ w : Cn n, Continuous fun z ↦ g z w := fun w ↦
-    (ContinuousLinearMap.apply' ℂ (starRingEnd ℂ) w).continuous.comp hg.contDiff.continuous
+  have hgv : ∀ w : Cn n, Continuous fun z ↦ g z w := fun w ↦ (hg.contDiff_apply w).continuous
   have hsum : ∀ z, ∑ j, ‖g z (cbasis j)‖ ^ 2 = ‖g z‖ ^ 2 := fun z ↦ (norm_sq_antilinear _).symm
   have hgj : ∀ j : Fin n, MemLp (fun z ↦ g z (cbasis j)) 2 (wMeas φ) := by
     intro j

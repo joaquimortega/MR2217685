@@ -51,6 +51,7 @@ theorem IsSeparated.eventually_notMem {δ : ℝ} {Γ : Set ℂ} (hΓ : IsSeparat
     filter_upwards [h2] with w hw hwΓ
     exact h ⟨w, hwΓ, hw⟩
 
+/-- A separated set is closed. -/
 theorem IsSeparated.isClosed {δ : ℝ} {Γ : Set ℂ} (hΓ : IsSeparated δ Γ) : IsClosed Γ := by
   refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun z hz ↦ ?_)
   have h := eventually_nhdsWithin_iff.1 (hΓ.eventually_notMem z)
@@ -67,6 +68,7 @@ theorem IsSeparated.finite_inter {δ : ℝ} {Γ K : Set ℂ} (hΓ : IsSeparated 
   rw [accPt_iff_frequently_nhdsNE] at hz
   exact hz ((hΓ.eventually_notMem z).mono fun w hw h ↦ hw h.1)
 
+/-- A separated set in the plane is countable. -/
 theorem IsSeparated.countable {δ : ℝ} {Γ : Set ℂ} (hΓ : IsSeparated δ Γ) : Γ.Countable := by
   have : Γ = ⋃ k : ℕ, Γ ∩ closedBall 0 k := by
     rw [← inter_iUnion, iUnion_closedBall_nat, inter_univ]
@@ -126,6 +128,8 @@ private theorem fderiv_coord_apply (hσ : Differentiable ℂ σ) (x v : Cn (n + 
   rw [h.fderiv]
   simp [fderiv_eq_smul_deriv]
 
+/-- If `σ` has simple zeros at the points of `Γ`, then `x ↦ σ (x 0)` defines the hypersurface
+`{x ; x 0 ∈ Γ}`. -/
 theorem isDefining_coord (hσ : Differentiable ℂ σ) (h0 : ∀ z, σ z = 0 ↔ z ∈ Γ)
     (h1 : ∀ z ∈ Γ, deriv σ z ≠ 0) : IsDefining (fun x : Cn (n + 1) ↦ σ (x 0)) := by
   refine ⟨differentiable_coord hσ, fun x hx h ↦ ?_⟩
@@ -134,6 +138,7 @@ theorem isDefining_coord (hσ : Differentiable ℂ σ) (h0 : ∀ z, σ z = 0 ↔
   simp only [zero_apply, PiLp.single_apply, ↓reduceIte, one_mul] at h2
   exact h1 _ ((h0 _).1 hx) h2.symm
 
+/-- If `Γ` is `δ`-separated, then `{x ; x 0 ∈ Γ}` is uniformly flat with constant `δ / 2`. -/
 theorem isUniformlyFlat_coord {δ : ℝ} (hΓ : IsSeparated δ Γ) (hσ : Differentiable ℂ σ)
     (h0 : ∀ z, σ z = 0 ↔ z ∈ Γ) :
     IsUniformlyFlat (δ / 2) (fun x : Cn (n + 1) ↦ σ (x 0)) := by
@@ -178,6 +183,7 @@ theorem measurePreserving_cn_one : MeasurePreserving (fun z : ℂ ↦ (!₂[z] :
   rw [← funext cnOne_apply]
   exact cnOne.measurePreserving
 
+/-- The identification of `ℂ` with `ℂ¹` is a measurable embedding. -/
 theorem measurableEmbedding_cn_one :
     MeasurableEmbedding (fun z : ℂ ↦ (!₂[z] : Cn 1)) := by
   rw [← funext cnOne_apply]
@@ -477,9 +483,11 @@ private def cnTwo : WithLp 2 (ℂ × ℂ) ≃ₗᵢ[ℝ] Cn 2 where
     rw [EuclideanSpace.norm_eq, WithLp.prod_norm_eq_of_L2, Fin.sum_univ_two]
     rfl
 
+/-- `cnPair` preserves the volume. -/
 theorem measurePreserving_cnPair : MeasurePreserving cnPair :=
   cnTwo.measurePreserving.comp (WithLp.volume_preserving_toLp (U := ℂ) (V := ℂ))
 
+/-- `cnPair` is a measurable embedding. -/
 theorem measurableEmbedding_cnPair : MeasurableEmbedding cnPair :=
   cnTwo.toHomeomorph.measurableEmbedding.comp
     (MeasurableEquiv.toLp 2 (ℂ × ℂ)).measurableEmbedding

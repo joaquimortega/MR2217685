@@ -15,3 +15,4 @@ Depends on: M02. `K = ∫k`. `V(r) = vol B(0,r)`.
 
 ## Implementation notes
 * The approximation in item 5 is used with a uniform error on a ball; no limit is taken.
+* The lemmas on test functions, cut-offs, volumes of balls and the Levi form used by the later modules (`IsTest.comp_sub`, `IsCutoff.integral_mem_Icc`, `levi_sub`, `integral_mul_levi_sub`, `IsWeight.levi_inv_mul_avg_mem`, `IsWeight.leviMass_ne_top`) are collected in `Kernel`.

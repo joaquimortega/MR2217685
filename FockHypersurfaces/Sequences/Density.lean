@@ -449,6 +449,16 @@ private theorem exists_direction {m M c r r₂ N : ℝ} {φ Λ : Cn 2 → ℝ} {
   have h6 := mul_le_mul_of_nonneg_right h4 (sq_nonneg (‖w‖⁻¹))
   linarith
 
+/-- A radius `r₂ > r` for which passing from discs of radius `r` to discs of radius `r₂` costs
+half of the gap `c`. -/
+private theorem exists_larger_radius {c r : ℝ} (hc : 0 < c) (hr : 0 < r) :
+    ∃ r₂, r < r₂ ∧ r₂ ^ 2 * (1 + c / 2) = r ^ 2 * (1 + c) := by
+  refine ⟨r * Real.sqrt ((1 + c) / (1 + c / 2)), lt_mul_of_one_lt_right hr ?_, ?_⟩
+  · rw [Real.lt_sqrt zero_le_one, one_pow, one_lt_div (by linarith)]
+    linarith
+  · rw [mul_pow, Real.sq_sqrt (by positivity)]
+    field_simp
+
 /-- Condition (10) gives the domination hypothesis of Theorem 2, with the average of
 `log |T|` in the first variable only. -/
 theorem exists_isDominating_lines {m M c r : ℝ} (hm : 0 < m) (hM : 0 ≤ M) (hc : 0 < c)
@@ -460,18 +470,8 @@ theorem exists_isDominating_lines {m M c r : ℝ} (hm : 0 < m) (hM : 0 ≤ M) (h
         count Γ (x 0) r / (2 * r ^ 2) * (leviMatrix φ x 1 1).re) →
       ∃ (Λ : Cn 2 → ℝ) (μ : Measure (Cn 2)),
         IsDominating c' C ρ (fun x : Cn 2 ↦ σ (x 0)) φ Λ μ := by
-  set r₂ : ℝ := r * Real.sqrt ((1 + c) / (1 + c / 2)) with hr₂
-  have hratio : 1 < (1 + c) / (1 + c / 2) := by
-    rw [one_lt_div (by linarith)]
-    linarith
-  have hrr : r < r₂ := by
-    have : 1 < Real.sqrt ((1 + c) / (1 + c / 2)) := by
-      rwa [Real.lt_sqrt zero_le_one, one_pow]
-    exact lt_mul_of_one_lt_right hr this
+  obtain ⟨r₂, hrr, hsq⟩ := exists_larger_radius hc hr
   have hr₂0 : 0 < r₂ := hr.trans hrr
-  have hsq : r₂ ^ 2 * (1 + c / 2) = r ^ 2 * (1 + c) := by
-    rw [hr₂, mul_pow, Real.sq_sqrt (by positivity)]
-    field_simp
   obtain ⟨k, hk⟩ := exists_isCutoff 1 hr hrr
   set A := ∫ y, k y with hAd
   have hA : 0 < A := hk.integral_pos hr

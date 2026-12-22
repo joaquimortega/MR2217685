@@ -7,3 +7,7 @@ Depends on: M01. Paper: used silently (p. 80, `Υ_W` is a positive current). Wri
 2. **integral_log_norm_mul_levi_nonneg**: `∫ u_δ levi χ = ∫ levi u_δ χ ≥ 0` (M01(7)). Dominated convergence as `δ → 0`: on the support of `χ`, `|u_δ| ≤ |log|F|| + |u_1|` a.e.
 3. **…_eq_zero**: M01(7) with `u = log|F|`, smooth on `U`, and `levi_log_norm_eq_zero`.
 4. **log_norm_mul_integral_le**: from the first display of 1 for the given `k` and `δ → 0` (dominated convergence as in 2).
+
+## Implementation notes
+* Item 1 uses Fatou's lemma on `k (S - u_δ)` (`ae_ne_zero_and_integrableOn`), not monotone convergence.
+* Items 2 and 4 share one dominated convergence statement (`tendsto_integral_logReg_mul`).

@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockHypersurfaces.Flat
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Division by the defining function
@@ -91,20 +92,14 @@ theorem exists_eq_mul_nhds {T : Cn n → ℂ} (hT : IsDefining T) {U : Set (Cn n
   obtain ⟨A, -, -, hA1⟩ := exists_adapted hL
   set t : Cn m × ℂ → ℂ := fun p ↦ T (w + A (WithLp.toLp 2 p))
   set φ : Cn m × ℂ → Cn (m + 1) := fun p ↦ w + A (WithLp.toLp 2 p) with hφ
-  have hd := hasFDerivAt_comp_coords hT.differentiable A w
-  have ht : Differentiable ℂ t := fun p ↦ (hd p).differentiableAt
+  have ht : Differentiable ℂ t := fun p ↦
+    (hasFDerivAt_comp_coords hT.differentiable A w p).differentiableAt
   have hφ0 : φ 0 = w := by simp [hφ]
-  have hφd : Differentiable ℂ φ := by
-    set M := (A.toContinuousLinearEquiv : WithLp 2 (Cn m × ℂ) →L[ℂ] Cn (m + 1)).comp
-      ((WithLp.prodContinuousLinearEquiv 2 ℂ (Cn m) ℂ).symm :
-        Cn m × ℂ →L[ℂ] WithLp 2 (Cn m × ℂ))
-    exact M.differentiable.const_add w
+  have hφd : Differentiable ℂ φ := (coordsCLM A).differentiable.const_add w
   have ht0 : t 0 = 0 := (congrArg T hφ0).trans hw
   have ht1 : fderiv ℂ t 0 (0, 1) ≠ 0 := by
-    have h : φ 0 = w := hφ0
-    rw [(hd 0).fderiv]
-    change fderiv ℂ T (φ 0) (A (WithLp.toLp 2 (0, 1))) ≠ 0
-    rwa [h]
+    have h : w + A (WithLp.toLp 2 (0 : Cn m × ℂ)) = w := hφ0
+    rwa [fderiv_comp_coords_apply hT.differentiable, h]
   obtain ⟨e, hsrc, he, hsymm⟩ := exists_chart ht ht1
   have he0 : e 0 = 0 := by rw [he, ht0]; rfl
   have htgt : (0 : Cn m × ℂ) ∈ e.target := he0 ▸ e.map_source hsrc
@@ -218,27 +213,10 @@ theorem exists_eq_mul {T : Cn n → ℂ} (hT : IsDefining T) {U : Set (Cn n)} (h
 /-- `‖y - c‖⁻²` is not integrable on a disc of `ℂ` centred at `c`. -/
 theorem not_integrableOn_norm_sub_rpow (c : ℂ) {ρ : ℝ} (hρ : 0 < ρ) :
     ¬IntegrableOn (fun y : ℂ ↦ ‖y - c‖ ^ (-2 : ℝ)) (ball c ρ) := by
-  intro h
-  have h1 : IntegrableOn (fun y : ℂ ↦ ‖y‖ ^ (-2 : ℝ)) (ball 0 ρ) := by
-    have := (measurePreserving_add_right volume c).integrableOn_comp_preimage
-      (Homeomorph.addRight c).measurableEmbedding (s := ball c ρ)
-      (f := fun y : ℂ ↦ ‖y - c‖ ^ (-2 : ℝ))
-    have h2 : (fun y : ℂ ↦ y + c) ⁻¹' ball c ρ = ball 0 ρ := by
-      ext y
-      simp [dist_eq_norm]
-    rw [h2] at this
-    simpa [Function.comp_def] using this.2 h
-  rw [integrableOn_fun_norm_addHaar volume (f := fun s : ℝ ↦ s ^ (-2 : ℝ)),
-    Complex.finrank_real_complex] at h1
-  have h3 : IntegrableOn (fun s : ℝ ↦ s ^ (-1 : ℝ)) (Ioo 0 ρ) := by
-    refine h1.congr_fun (fun s hs ↦ ?_) measurableSet_Ioo
-    have : s ^ (-2 : ℝ) = s ^ (-1 : ℝ) * s ^ (-1 : ℝ) := by
-      rw [← Real.rpow_add hs.1]
-      norm_num
-    simp only [Nat.add_one_sub_one, pow_one, smul_eq_mul]
-    rw [this, Real.rpow_neg_one, ← mul_assoc,
-      mul_inv_cancel₀ hs.1.ne', one_mul]
-  exact lt_irrefl _ ((intervalIntegral.integrableOn_Ioo_rpow_iff hρ).1 h3)
+  simp only [norm_sub_rev _ c]
+  rw [TauCeti.integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball,
+    TauCeti.integrableOn_norm_rpow_ball_iff hρ, Complex.finrank_real_complex]
+  norm_num
 
 /-- If `|f| ≥ a > 0` and `|h y| ≤ C |y - c|` on a disc of `ℂ` centred at `c`, with `h ≠ 0` off `c`,
 then `|f / h|²` is not integrable on the disc. -/
@@ -275,19 +253,14 @@ theorem eq_zero_of_integrableOn {T : Cn n → ℂ} (hT : IsDefining T) {w : Cn n
   obtain ⟨A, -, -, hA1⟩ := exists_adapted hL
   set t : Cn m × ℂ → ℂ := fun p ↦ T (w + A (WithLp.toLp 2 p))
   set φ : Cn m × ℂ → Cn (m + 1) := fun p ↦ w + A (WithLp.toLp 2 p) with hφ
-  have hd := hasFDerivAt_comp_coords hT.differentiable A w
-  have ht : Differentiable ℂ t := fun p ↦ (hd p).differentiableAt
+  have ht : Differentiable ℂ t := fun p ↦
+    (hasFDerivAt_comp_coords hT.differentiable A w p).differentiableAt
   have hφ0 : φ 0 = w := by simp [hφ]
-  have hφc : Continuous φ := by
-    have : Continuous fun p : Cn m × ℂ ↦ WithLp.toLp 2 p :=
-      (WithLp.prodContinuousLinearEquiv 2 ℂ (Cn m) ℂ).symm.continuous
-    exact continuous_const.add (A.continuous.comp this)
+  have hφc : Continuous φ := ((coordsCLM A).continuous.const_add w :)
   have ht0 : t (0, 0) = 0 := (congrArg T hφ0).trans hw
   have ht1 : fderiv ℂ t (0, 0) (0, 1) ≠ 0 := by
-    have h : φ 0 = w := hφ0
-    rw [(hd (0, 0)).fderiv]
-    change fderiv ℂ T (φ 0) (A (WithLp.toLp 2 (0, 1))) ≠ 0
-    rwa [h]
+    have h : w + A (WithLp.toLp 2 ((0 : Cn m), (0 : ℂ))) = w := hφ0
+    rwa [fderiv_comp_coords_apply hT.differentiable, h]
   obtain ⟨g, hg0, hg, huniq⟩ := exists_implicit ht ht0 ht1
   obtain ⟨r₂, hr₂, hr₂u⟩ := Metric.eventually_nhds_iff_ball.1 huniq
   rw [Prod.mk_zero_zero] at hr₂u
@@ -310,18 +283,10 @@ theorem eq_zero_of_integrableOn {T : Cn n → ℂ} (hT : IsDefining T) {w : Cn n
   have hprod : ball (0 : Cn m) δ ×ˢ ball (0 : ℂ) δ = ball (0 : Cn m × ℂ) δ :=
     ball_prod_same _ _ _
   -- transport the integrability to the product
-  have hmp : MeasurePreserving φ volume volume :=
-    (measurePreserving_add_left volume w).comp
-      ((LinearIsometryEquiv.measurePreserving
-        ({ A.toLinearEquiv.restrictScalars ℝ with norm_map' := A.norm_map } :
-          WithLp 2 (Cn m × ℂ) ≃ₗᵢ[ℝ] Cn (m + 1))).comp
-        (WithLp.volume_preserving_toLp (Cn m) ℂ))
-  have hemb : MeasurableEmbedding φ :=
-    (((WithLp.homeomorphProd 2 (Cn m) ℂ).symm.trans A.toHomeomorph).trans
-      (Homeomorph.addLeft w)).measurableEmbedding
   have hF : IntegrableOn (fun p ↦ ‖u (φ p) / t p‖ ^ 2)
       (ball (0 : Cn m) δ ×ˢ ball (0 : ℂ) δ) := by
-    refine ((hmp.integrableOn_comp_preimage hemb).2 hint).mono_set fun p hp ↦ ?_
+    refine (((measurePreserving_coords A w).integrableOn_comp_preimage
+      (measurableEmbedding_coords A w)).2 hint).mono_set fun p hp ↦ ?_
     rw [hprod] at hp
     exact (hr₁u p (ball_subset_ball hδ₁ hp)).2
   rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict] at hF

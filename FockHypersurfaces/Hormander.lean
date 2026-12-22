@@ -7,7 +7,7 @@ module
 
 public import FockHypersurfaces.BasicEstimate
 import FockHypersurfaces.Hormander.Duality
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.Wirtinger.WholeSpace
 
 /-!
 # Hörmander's theorem on `ℂⁿ` for smooth strictly plurisubharmonic weights
@@ -59,6 +59,13 @@ private theorem dbarAdj_single {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {
     simp [wirtingerDeriv_apply]
   · simp
 
+private theorem integrable_mul_conjWirtingerDeriv {w χ : Cn n → ℂ} (hw : LocallyIntegrable w)
+    (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) (v : Cn n) :
+    Integrable fun z ↦ w z * conjWirtingerDeriv χ z v :=
+  hw.integrable_smul_right_of_hasCompactSupport
+    ((contDiff_infty.1 hχ 1).continuous_conjWirtingerDeriv_apply v)
+    (hasCompactSupport_conjWirtingerDeriv_apply hχc v)
+
 /-- A smooth solution of `∂̄u₀ = g` differs from a weak solution of the adjoint equation by a
 function with `∂̄ = 0` in the sense of distributions. -/
 private theorem integral_sub_mul_conjWirtingerDeriv {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ)
@@ -94,22 +101,12 @@ private theorem integral_sub_mul_conjWirtingerDeriv {φ : Cn n → ℝ} (hφ : C
   have hpt : ∀ (w : Cn n → ℂ) (z : Cn n), w z * conj (dbarAdj φ α z) * Real.exp (-φ z) =
       -(w z * conjWirtingerDeriv χ z (cbasis j)) := by
     intro w z
-    have h1 : (Real.exp (φ z) : ℂ) * Real.exp (-φ z) = 1 := by
-      rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
+    have h1 := ofReal_exp_mul_exp_neg (φ z)
     rw [hαdef, dbarAdj_single hφ hψ, map_neg, map_mul, conj_ofReal, hconj]
     linear_combination (-(w z * conjWirtingerDeriv χ z (cbasis j))) * h1
-  have hd : Continuous fun z ↦ conjWirtingerDeriv χ z (cbasis j) := by
-    simp only [conjWirtingerDeriv_apply]
-    have h := hχ.continuous_fderiv (by simp)
-    exact ((h.clm_apply continuous_const).add
-      ((h.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
-  have hdc : HasCompactSupport fun z ↦ conjWirtingerDeriv χ z (cbasis j) := by
-    refine HasCompactSupport.of_support_subset_isCompact hχc.isCompact fun z hz ↦ ?_
-    by_contra h
-    exact hz (by simp [conjWirtingerDeriv_apply, fderiv_of_notMem_tsupport ℝ h])
   have hint : ∀ w : Cn n → ℂ, LocallyIntegrable w →
-      Integrable fun z ↦ w z * conjWirtingerDeriv χ z (cbasis j) := fun w hw ↦ by
-    simpa only [smul_eq_mul, mul_comm] using hw.integrable_smul_left_of_hasCompactSupport hd hdc
+      Integrable fun z ↦ w z * conjWirtingerDeriv χ z (cbasis j) := fun w hw ↦
+    integrable_mul_conjWirtingerDeriv hw hχ hχc _
   have h1 := hsol α hα hαc
   have h2 := integral_dbarAdj hφ hα hαc hu₀
   simp only [hdu] at h2
@@ -127,37 +124,22 @@ theorem hormander {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {c : ℝ} (hc 
       Integrable (fun z ↦ ‖u z‖ ^ 2 * Real.exp (-φ z)) ∧
       ∫ z, ‖u z‖ ^ 2 * Real.exp (-φ z) ≤ c⁻¹ * ∫ z, ‖g z‖ ^ 2 * Real.exp (-φ z) := by
   obtain ⟨v, hv, hbound, hsol⟩ := exists_weak_solution hφ hc hφc hg hint
-  have hgv : ∀ w : Cn n, ContDiff ℝ ∞ fun z ↦ g z w := fun w ↦
-    ((ContinuousLinearMap.apply' ℂ (starRingEnd ℂ) w).restrictScalars ℝ).contDiff.comp hg.contDiff
-  obtain ⟨u₀, hu₀, hdu⟩ := exists_contDiff_conjWirtingerDeriv_eq hgv hg.closed
+  obtain ⟨u₀, hu₀, hdu⟩ := exists_contDiff_conjWirtingerDeriv_eq hg.contDiff_apply hg.closed
   have hvloc := locallyIntegrable_of_wMeas hφ.continuous hv
   have hweak : ∀ χ : Cn n → ℂ, ContDiff ℝ ∞ χ → HasCompactSupport χ → ∀ w,
       ∫ z, (v z - u₀ z) * conjWirtingerDeriv χ z w = 0 := by
     intro χ hχ hχc w
-    have hw : w = ∑ j, w j • cbasis j := by
-      ext i; simp [Finset.sum_apply, Pi.single_apply]
     have hsum : ∀ z, (v z - u₀ z) * conjWirtingerDeriv χ z w =
         ∑ j, conj (w j) * ((v z - u₀ z) * conjWirtingerDeriv χ z (cbasis j)) := by
       intro z
-      conv_lhs => rw [hw]
+      conv_lhs => rw [← sum_smul_single w]
       rw [map_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [ContinuousLinearMap.map_smulₛₗ, smul_eq_mul]
       ring
-    have hint : ∀ j, Integrable fun z ↦ (v z - u₀ z) * conjWirtingerDeriv χ z (cbasis j) := by
-      intro j
-      have hd : Continuous fun z ↦ conjWirtingerDeriv χ z (cbasis j) := by
-        simp only [conjWirtingerDeriv_apply]
-        have h := hχ.continuous_fderiv (by simp)
-        exact ((h.clm_apply continuous_const).add
-          ((h.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
-      have hdc : HasCompactSupport fun z ↦ conjWirtingerDeriv χ z (cbasis j) := by
-        refine HasCompactSupport.of_support_subset_isCompact hχc.isCompact fun z hz ↦ ?_
-        by_contra h
-        exact hz (by simp [conjWirtingerDeriv_apply, fderiv_of_notMem_tsupport ℝ h])
-      simpa only [smul_eq_mul, mul_comm, Pi.sub_apply] using
-        (hvloc.sub hu₀.continuous.locallyIntegrable).integrable_smul_left_of_hasCompactSupport
-          hd hdc
+    have hint : ∀ j, Integrable fun z ↦ (v z - u₀ z) * conjWirtingerDeriv χ z (cbasis j) :=
+      fun j ↦ integrable_mul_conjWirtingerDeriv (hvloc.sub hu₀.continuous.locallyIntegrable)
+        hχ hχc _
     simp only [hsum]
     rw [integral_finsetSum _ fun j _ ↦ (hint j).const_mul _]
     refine Finset.sum_eq_zero fun j _ ↦ ?_

@@ -24,16 +24,41 @@ namespace FH
 
 variable {n : ℕ}
 
-/-- A weight which is `C²` satisfies the pointwise bounds of its Levi form, so the domination
-hypothesis persists after adding `(c/2)‖z‖²` to the weight. -/
+/-- The average of `‖z + ζ‖²` against a measure invariant under `ζ ↦ -ζ`. -/
+private lemma integral_norm_add_sq {μ : Measure (Cn n)} [IsProbabilityMeasure μ] {ρ : ℝ}
+    (hμ : ∀ᵐ ζ ∂μ, ζ ∈ closedBall 0 ρ) (hneg : μ.map (fun ζ ↦ (-1 : ℂ) • ζ) = μ) (z : Cn n) :
+    ∫ ζ, ‖z + ζ‖ ^ 2 ∂μ = ‖z‖ ^ 2 + ∫ ζ, ‖ζ‖ ^ 2 ∂μ := by
+  have hsi (w : Cn n) : Integrable (fun ζ ↦ ‖w + ζ‖ ^ 2) μ :=
+    integrable_comp_add_of_ae_mem_closedBall hμ (continuous_norm.pow 2) w
+  have h0i : Integrable (fun ζ : Cn n ↦ ‖ζ‖ ^ 2) μ := by simpa using hsi 0
+  have hsymm : ∫ ζ, ‖z + ζ‖ ^ 2 ∂μ = ∫ ζ, ‖z - ζ‖ ^ 2 ∂μ := by
+    conv_lhs => rw [← hneg]
+    rw [integral_map (measurable_const_smul _).aemeasurable
+      (by fun_prop : Continuous fun ζ : Cn n ↦ ‖z + ζ‖ ^ 2).aestronglyMeasurable]
+    simp [sub_eq_add_neg]
+  have hsi' : Integrable (fun ζ ↦ ‖z - ζ‖ ^ 2) μ := by
+    refine (((hsi z).const_mul (-1)).add ((h0i.const_mul 2).add
+      (integrable_const (2 * ‖z‖ ^ 2)))).congr (ae_of_all _ fun ζ ↦ ?_)
+    have := parallelogram_law_with_norm ℂ z ζ
+    simp only [Pi.add_apply]
+    linear_combination -this
+  have h1 : ∫ ζ, (‖z + ζ‖ ^ 2 + ‖z - ζ‖ ^ 2) ∂μ = ∫ ζ, (2 * ‖z‖ ^ 2 + 2 * ‖ζ‖ ^ 2) ∂μ := by
+    refine integral_congr_ae (ae_of_all _ fun ζ ↦ ?_)
+    have := parallelogram_law_with_norm ℂ z ζ
+    linear_combination this
+  rw [integral_add (hsi z) hsi', ← hsymm, integral_add (integrable_const _)
+    (h0i.const_mul 2), integral_const, probReal_univ, one_smul] at h1
+  simp only [integral_const_mul] at h1
+  linarith
+
+/-- The domination hypothesis persists after adding `(c / 2) ‖z‖²` to the weight. -/
 private theorem isDominating_add_norm_sq {m M c C ρ : ℝ} {T : Cn n → ℂ} {φ Λ : Cn n → ℝ}
     {μ : Measure (Cn n)} (hφ : IsWeight m M φ) (h : IsDominating c C ρ T φ Λ μ) :
     IsWeight (m + c / 2) (M + c / 2) (fun z ↦ φ z + c / 2 * ‖z - 0‖ ^ 2) ∧
       IsDominating (c / 2) (C + c / 2 * ρ ^ 2) ρ T (fun z ↦ φ z + c / 2 * ‖z - 0‖ ^ 2) Λ μ := by
   have := h.isProbabilityMeasure
   have hc := h.pos
-  have hsq : ContDiff ℝ 2 (fun x : Cn n ↦ ‖x - 0‖ ^ 2) :=
-    (contDiff_id.sub contDiff_const).norm_sq ℂ
+  have hsq : ContDiff ℝ 2 (fun x : Cn n ↦ ‖x - 0‖ ^ 2) := contDiff_norm_sub_sq 0
   refine ⟨hφ.add_mul_norm_sub_sq (by linarith [hφ.pos]) 0,
     { h with
       contDiff_weight := h.contDiff_weight.add (contDiff_const.mul hsq)
@@ -41,45 +66,26 @@ private theorem isDominating_add_norm_sq {m M c C ρ : ℝ} {T : Cn n → ℂ} {
       integral_le := fun z ↦ ?_
       exists_levi := fun z ↦ ?_ }⟩
   · have hφi := integrable_comp_add_of_ae_mem_closedBall h.ae_mem h.contDiff_weight.continuous z
-    have hsi (w : Cn n) : Integrable (fun ζ ↦ ‖w + ζ‖ ^ 2) μ :=
-      integrable_comp_add_of_ae_mem_closedBall h.ae_mem (continuous_norm.pow 2) w
-    have h0i : Integrable (fun ζ : Cn n ↦ ‖ζ‖ ^ 2) μ := by simpa using hsi 0
+    have hsi : Integrable (fun ζ ↦ ‖z + ζ‖ ^ 2) μ :=
+      integrable_comp_add_of_ae_mem_closedBall h.ae_mem (continuous_norm.pow 2) z
     have h0 : ∫ ζ, ‖ζ‖ ^ 2 ∂μ ≤ ρ ^ 2 := by
+      have h0i : Integrable (fun ζ : Cn n ↦ ‖ζ‖ ^ 2) μ := by
+        simpa using integrable_comp_add_of_ae_mem_closedBall h.ae_mem
+          (continuous_norm.pow 2 : Continuous fun ζ : Cn n ↦ ‖ζ‖ ^ 2) 0
       have := integral_mono_ae h0i (integrable_const (ρ ^ 2)) <| by
         filter_upwards [h.ae_mem] with ζ hζ
         rw [mem_closedBall_zero_iff] at hζ
         exact pow_le_pow_left₀ (norm_nonneg _) hζ 2
       simpa using this
-    have hneg : ∫ ζ, ‖z + ζ‖ ^ 2 ∂μ = ∫ ζ, ‖z - ζ‖ ^ 2 ∂μ := by
-      have hm : μ.map (fun ζ ↦ (-1 : ℂ) • ζ) = μ := h.circled _ (by simp)
-      conv_lhs => rw [← hm]
-      rw [integral_map (measurable_const_smul _).aemeasurable
-        (by fun_prop : Continuous fun ζ : Cn n ↦ ‖z + ζ‖ ^ 2).aestronglyMeasurable]
-      simp [sub_eq_add_neg]
-    have hsi' : Integrable (fun ζ ↦ ‖z - ζ‖ ^ 2) μ := by
-      refine (((hsi z).const_mul (-1)).add ((h0i.const_mul 2).add
-        (integrable_const (2 * ‖z‖ ^ 2)))).congr (ae_of_all _ fun ζ ↦ ?_)
-      have := parallelogram_law_with_norm ℂ z ζ
-      simp only [Pi.add_apply]
-      linear_combination -this
-    have hpar : ∫ ζ, ‖z + ζ‖ ^ 2 ∂μ = ‖z‖ ^ 2 + ∫ ζ, ‖ζ‖ ^ 2 ∂μ := by
-      have h1 : ∫ ζ, (‖z + ζ‖ ^ 2 + ‖z - ζ‖ ^ 2) ∂μ = ∫ ζ, (2 * ‖z‖ ^ 2 + 2 * ‖ζ‖ ^ 2) ∂μ := by
-        refine integral_congr_ae (ae_of_all _ fun ζ ↦ ?_)
-        have := parallelogram_law_with_norm ℂ z ζ
-        linear_combination this
-      rw [integral_add (hsi z) hsi', ← hneg, integral_add (integrable_const _)
-        (h0i.const_mul 2), integral_const, probReal_univ, one_smul] at h1
-      simp only [integral_const_mul] at h1
-      linarith
     simp only [sub_zero]
-    rw [integral_add hφi ((hsi z).const_mul _), integral_const_mul, hpar]
+    rw [integral_add hφi (hsi.const_mul _), integral_const_mul,
+      integral_norm_add_sq h.ae_mem (h.circled _ (by simp)) z]
     have := h.integral_le z
     have := mul_le_mul_of_nonneg_left h0 (half_pos hc).le
     linarith
   · obtain ⟨v, hv, hlev⟩ := h.exists_levi z
     refine ⟨v, hv, ?_⟩
-    rw [levi_add h.contDiff_weight.contDiffAt (contDiffAt_const.mul hsq.contDiffAt),
-      levi_const_mul _ hsq.contDiffAt, levi_norm_sub_sq, hv]
+    rw [levi_add_const_mul_norm_sub_sq h.contDiff_weight.contDiffAt, hv]
     linarith
 
 /-- A function in `BF^p_φ` is bounded with respect to the weight. -/
@@ -115,7 +121,7 @@ private theorem fockNorm_top_lt_top {m M : ℝ} {φ : Cn n → ℝ} (hφ : IsWei
       exact h.trans (mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le)
     have h3 := Real.rpow_le_rpow (Real.rpow_nonneg (ha0 z) _) h2 (inv_nonneg.2 hq0.le)
     rwa [Real.rpow_rpow_inv (ha0 z) hq0.ne'] at h3
-  rw [fockNorm, ite_eq_left rfl]
+  rw [fockNorm_top]
   exact (iSup_le fun z ↦ ENNReal.ofReal_le_ofReal (hb z)).trans_lt ENNReal.ofReal_lt_top
 
 /-- The pointwise bound at `z` of `F` by a Gaussian average of `F` over `W`: apply the estimate
@@ -153,13 +159,13 @@ private theorem ofReal_le_lintegral_gaussian {T F : Cn n → ℂ} {φ : Cn n →
     exact hF.mul (((this.const_mul _).sub_const _).cexp)
   have hGm : MemFock ψ ⊤ G := by
     refine ⟨hGd, lt_of_le_of_lt ?_ hFb⟩
-    rw [fockNorm, fockNorm, ite_eq_left rfl, ite_eq_left rfl]
+    rw [fockNorm_top, fockNorm_top]
     refine iSup_mono fun w ↦ ENNReal.ofReal_le_ofReal ?_
     rw [hGa]
     refine mul_le_of_le_one_right (ha0 w) (Real.exp_le_one_iff.2 ?_)
     nlinarith [sq_nonneg ‖z - w‖]
   have htr : traceNorm ψ ⊤ T G ≤ X ^ q⁻¹ := by
-    rw [traceNorm, ite_eq_left rfl]
+    rw [traceNorm_top]
     refine iSup₂_le fun w hw ↦ ?_
     rw [hGa, ENNReal.le_rpow_inv_iff hq,
       ENNReal.ofReal_rpow_of_nonneg (mul_nonneg (ha0 w) (Real.exp_pos _).le) hq.le,
@@ -185,8 +191,7 @@ private theorem ofReal_le_lintegral_gaussian {T F : Cn n → ℂ} {φ : Cn n →
     linarith
   have hz : ENNReal.ofReal (a z) ≤ K * X ^ q⁻¹ := by
     refine le_trans ?_ ((hK G hGm).trans (mul_le_mul_right htr _))
-    rw [fockNorm, ite_eq_left rfl]
-    refine le_trans (le_of_eq ?_) (le_iSup (fun w ↦ ENNReal.ofReal (‖G w‖ * Real.exp (-ψ w))) z)
+    refine le_trans (le_of_eq ?_) (ofReal_le_fockNorm_top ψ G z)
     rw [hGa]; simp
   have h1 := ENNReal.rpow_le_rpow hz hq.le
   rw [ENNReal.ofReal_rpow_of_nonneg (ha0 z) hq.le, ENNReal.mul_rpow_of_nonneg _ _ hq.le,
@@ -204,19 +209,11 @@ private theorem exists_fockNorm_le_traceNorm (n : ℕ) {m M ε c C ρ : ℝ} (h�
   obtain ⟨K, hK⟩ := fockNorm_top_le n (m := m + c / 2) (M := M + c / 2) (c := c / 2)
     (C := C + c / 2 * ρ ^ 2) (ρ := ρ) hε (half_pos hc)
   obtain ⟨Cs, hCs⟩ := trace_submean n (M := M) (p := q) hε hq0
-  obtain ⟨Ca, hCa⟩ := area_ball_le n hε 1
   set e : ℝ := c / 2
   have he0 : 0 < e := half_pos hc
   set I := ∫⁻ ζ : Cn n, ENNReal.ofReal (Real.exp (-(q * e / 2) * ‖ζ‖ ^ 2)) with hI
-  have hItop : I ≠ ⊤ := by
-    have hg : Integrable (fun z : Cn n ↦ Real.exp (-(q * e / 2) * ‖z‖ ^ 2)) := by
-      have := (GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := Cn n)
-        (b := ((q * e / 2 : ℝ) : ℂ)) (by rw [ofReal_re]; positivity) 0 0).norm
-      refine this.congr (ae_of_all _ fun z ↦ ?_)
-      simp only [inner_zero_left, ofReal_zero, mul_zero, add_zero, Complex.norm_exp]
-      congr 1
-      rw [← ofReal_pow, ← ofReal_neg, ← ofReal_mul, ofReal_re]
-    exact hg.lintegral_lt_top.ne
+  have hItop : I ≠ ⊤ :=
+    (integrable_exp_neg_mul_norm_sq (by positivity)).lintegral_lt_top.ne
   set D : ℝ≥0∞ := (K : ℝ≥0∞) ^ q * (Cs * ENNReal.ofReal (Real.exp (q * e))) * I with hD
   have hKtop : (K : ℝ≥0∞) ^ q ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hq0.le ENNReal.coe_ne_top
   have hCtop : (Cs : ℝ≥0∞) * ENNReal.ofReal (Real.exp (q * e)) ≠ ⊤ :=
@@ -224,9 +221,7 @@ private theorem exists_fockNorm_le_traceNorm (n : ℕ) {m M ε c C ρ : ℝ} (h�
   have hDtop : D ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.mul_ne_top hKtop hCtop) hItop
   refine ⟨D ^ q⁻¹, ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hq0.le) hDtop,
     fun φ Λ T μ hφ hT hflat hdom F hF ↦ ?_⟩
-  have : IsLocallyFiniteMeasure (area T) :=
-    ⟨fun z ↦ ⟨ball z 1, ball_mem_nhds z one_pos,
-      (hCa T hT hflat z).trans_lt ENNReal.coe_lt_top⟩⟩
+  have := isLocallyFiniteMeasure_area hε hT hflat
   have hlevi := ((isWeight_iff_of_contDiff hdom.contDiff_weight).1 hφ).2
   have hFh : IsHolomorphicOn T F := isHolomorphicOn_of_differentiable hF.1
   have hFb := fockNorm_top_lt_top hφ hdom.contDiff_weight (fun z v ↦ (hlevi z v).2) hp hp' hF
@@ -273,9 +268,8 @@ theorem sampling_of_isDominating (n : ℕ) {m M ε c C ρ : ℝ} (hε : 0 < ε) 
       IsWeight m M φ → IsDefining T → IsUniformlyFlat ε T → ContDiff ℝ 2 φ →
       ∀ F : Cn n → ℂ, Differentiable ℂ F → traceNorm φ p T F ≤ D * fockNorm φ p F := by
     rcases eq_or_ne p ⊤ with rfl | hp'
-    · refine ⟨1, ENNReal.one_ne_top, fun φ T _ _ _ _ F _ ↦ ?_⟩
-      rw [one_mul, traceNorm, fockNorm, ite_eq_left rfl, ite_eq_left rfl]
-      exact iSup₂_le fun z _ ↦ le_iSup (fun z ↦ ENNReal.ofReal (‖F z‖ * Real.exp (-φ z))) z
+    · exact ⟨1, ENNReal.one_ne_top, fun φ T _ _ _ _ F _ ↦
+        (traceNorm_top_le_fockNorm_top φ T F).trans_eq (one_mul _).symm⟩
     have hq0 : 0 < p.toReal := ENNReal.toReal_pos hp hp'
     obtain ⟨Ca, hCa⟩ := lintegral_area_le n (M := M) hε hq0
     refine ⟨(Ca : ℝ≥0∞) ^ p.toReal⁻¹, ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hq0.le)

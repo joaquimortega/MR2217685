@@ -65,6 +65,27 @@ def near (z : Cn n) (R : ℝ) : Finset (Cn n) :=
 def F (z : Cn n) : ℂ :=
   ∑ a ∈ P.near z (ρ / 2), (P.χ a z : ℂ) * P.E a z
 
+/-- The centres near `z` are those at distance at most `R`. -/
+theorem mem_near {z a : Cn n} {R : ℝ} : a ∈ P.near z R ↔ a ∈ P.s ∧ dist a z ≤ R :=
+  (P.finite z R).mem_toFinset
+
+/-- The centres near a point are centres. -/
+theorem near_subset (z : Cn n) (R : ℝ) : ↑(P.near z R) ⊆ P.s :=
+  fun _ ha ↦ (P.mem_near.1 ha).1
+
+private lemma card_near_le (hρ : 0 < ρ) (z : Cn n) : (P.near z (ρ / 2)).card ≤ N :=
+  P.card_le z _ (P.near_subset _ _) fun _ ha ↦ (P.mem_near.1 ha).2.trans (by linarith)
+
+private lemma differentiable_ofReal_χ (a : Cn n) : Differentiable ℝ fun y ↦ (P.χ a y : ℂ) :=
+  (ofRealCLM.contDiff.comp (P.contDiff_χ a)).differentiable (by simp : (∞ : WithTop ℕ∞) ≠ 0)
+
+/-- `χ_a` vanishes near every point at distance `> ρ / 2` from `a`. -/
+private lemma eventually_χ_eq_zero {a x : Cn n} (h : ρ / 2 < dist a x) :
+    ∀ᶠ u in 𝓝 x, P.χ a u = 0 :=
+  ((continuous_const.dist continuous_id).continuousAt.eventually_const_lt h).mono
+    fun u hu ↦ P.χ_eq_zero a u hu
+
+/-- The derivative `∂̄χ_a` is bounded by the bound of the derivative of `χ_a`. -/
 theorem norm_dbar_χ_le {a : Cn n} (ha : a ∈ P.s) (hCχ : 0 ≤ Cχ) (x : Cn n) :
     ‖conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) x‖ ≤ Cχ := by
   refine ContinuousLinearMap.opNorm_le_bound _ hCχ fun v ↦
@@ -80,20 +101,26 @@ theorem norm_dbar_χ_le {a : Cn n} (ha : a ∈ P.s) (hCχ : 0 ≤ Cχ) (x : Cn n
 /-- `∂̄χ_a` vanishes at distance `> ρ / 2` from `a`. -/
 theorem dbar_χ_eq_zero {a x : Cn n} (h : ρ / 2 < dist a x) :
     conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) x = 0 := by
-  have h0 : (fun y ↦ (P.χ a y : ℂ)) =ᶠ[𝓝 x] fun _ ↦ 0 := by
-    filter_upwards [(continuous_const.dist continuous_id).continuousAt.eventually_const_lt h]
-      with u hu
-    simp [P.χ_eq_zero a u hu]
+  have h0 : (fun y ↦ (P.χ a y : ℂ)) =ᶠ[𝓝 x] fun _ ↦ 0 :=
+    (P.eventually_χ_eq_zero h).mono fun u hu ↦ by simp [hu]
   rw [h0.conjWirtingerDeriv_eq]
   exact (differentiableAt_const (0 : ℂ)).conjWirtingerDeriv_eq_zero
 
+/-- The sum defining `F` may be taken over any set of centres containing the near ones. -/
 theorem F_eq_sum {x : Cn n} {t : Finset (Cn n)} (ht : ↑t ⊆ P.s)
     (h : ∀ a ∈ P.s, dist a x ≤ ρ / 2 → a ∈ t) : P.F x = ∑ a ∈ t, (P.χ a x : ℂ) * P.E a x := by
-  refine sum_eq_sum_of_forall_ne_zero (s := P.s) (fun a ha ↦ ?_) ht fun a ha hne ↦ ?_
-  · exact (((P.finite x (ρ / 2)).mem_toFinset.1 ha)).1
+  refine sum_eq_sum_of_forall_ne_zero (P.near_subset _ _) ht fun a ha hne ↦ ?_
   have hax : dist a x ≤ ρ / 2 := not_lt.1 fun hlt ↦ hne (by simp [P.χ_eq_zero a x hlt])
-  exact ⟨(P.finite x (ρ / 2)).mem_toFinset.2 ⟨ha, hax⟩, h a ha hax⟩
+  exact ⟨P.mem_near.2 ⟨ha, hax⟩, h a ha hax⟩
 
+/-- Near a point, `F` is a sum over a fixed finite set of centres. -/
+private lemma eventuallyEq_F (hρ : 0 < ρ) (x : Cn n) :
+    P.F =ᶠ[𝓝 x] fun y ↦ ∑ a ∈ P.near x ρ, (P.χ a y : ℂ) * P.E a y := by
+  filter_upwards [ball_mem_nhds x (half_pos hρ)] with y hy
+  refine P.F_eq_sum (P.near_subset _ _) fun a ha hay ↦ P.mem_near.2 ⟨ha, ?_⟩
+  linarith [dist_triangle a y x, mem_ball.1 hy]
+
+/-- The patched extension is smooth. -/
 theorem contDiff_F (hρ : 0 < ρ) : ContDiff ℝ ∞ P.F := by
   have hterm (a : Cn n) (ha : a ∈ P.s) : ContDiff ℝ ∞ fun x ↦ (P.χ a x : ℂ) * P.E a x := by
     refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
@@ -104,28 +131,18 @@ theorem contDiff_F (hρ : 0 < ρ) : ContDiff ℝ ∞ P.F := by
         (hE.contDiffAt (isOpen_ball.mem_nhds hx))
     · refine contDiffAt_const (c := (0 : ℂ)) |>.congr_of_eventuallyEq ?_
       have hx' : ρ / 2 < dist a x := by rw [dist_comm]; linarith [not_lt.1 hx]
-      filter_upwards [(continuous_const.dist continuous_id).continuousAt.eventually_const_lt hx']
-        with y hy
-      simp [P.χ_eq_zero a y hy]
+      exact (P.eventually_χ_eq_zero hx').mono fun y hy ↦ by simp [hy]
   refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-  have hsub : ↑(P.near x ρ) ⊆ P.s := fun a ha ↦ ((P.finite x ρ).mem_toFinset.1 ha).1
-  have h : P.F =ᶠ[𝓝 x] fun y ↦ ∑ a ∈ P.near x ρ, (P.χ a y : ℂ) * P.E a y := by
-    filter_upwards [ball_mem_nhds x (half_pos hρ)] with y hy
-    refine P.F_eq_sum hsub fun a ha hay ↦ (P.finite x ρ).mem_toFinset.2 ⟨ha, ?_⟩
-    rw [mem_closedBall]
-    linarith [dist_triangle a y x, mem_ball.1 hy]
-  exact (ContDiff.sum fun a ha ↦ hterm a (hsub ha)).contDiffAt.congr_of_eventuallyEq h
+  exact (ContDiff.sum fun a ha ↦ hterm a (P.near_subset _ _ ha)).contDiffAt.congr_of_eventuallyEq
+    (P.eventuallyEq_F hρ x)
 
+/-- `∂̄F = ∑ E_a ∂̄χ_a`, since the local extensions are holomorphic. -/
 theorem dbar_F (hρ : 0 < ρ) {x : Cn n} {t : Finset (Cn n)} (ht : ↑t ⊆ P.s)
     (h : ∀ a ∈ P.s, dist a x < ρ → a ∈ t) :
     conjWirtingerDeriv P.F x = ∑ a ∈ t, P.E a x • conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) x := by
-  have hχd (a : Cn n) : Differentiable ℝ fun y ↦ (P.χ a y : ℂ) :=
-    (ofRealCLM.contDiff.comp (P.contDiff_χ a)).differentiable (by simp)
   have hfar (a : Cn n) (y : Cn n) (hy : ρ / 2 < dist a y) :
-      (fun u ↦ (P.χ a u : ℂ) * P.E a u) =ᶠ[𝓝 y] fun _ ↦ 0 := by
-    filter_upwards [(continuous_const.dist continuous_id).continuousAt.eventually_const_lt hy]
-      with u hu
-    simp [P.χ_eq_zero a u hu]
+      (fun u ↦ (P.χ a u : ℂ) * P.E a u) =ᶠ[𝓝 y] fun _ ↦ 0 :=
+    (P.eventually_χ_eq_zero hy).mono fun u hu ↦ by simp [hu]
   have hterm (a : Cn n) (ha : a ∈ P.s) :
       DifferentiableAt ℝ (fun y ↦ (P.χ a y : ℂ) * P.E a y) x ∧
       conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ) * P.E a y) x =
@@ -134,8 +151,8 @@ theorem dbar_F (hρ : 0 < ρ) {x : Cn n} {t : Finset (Cn n)} (ht : ↑t ⊆ P.s)
     · have hE : DifferentiableAt ℂ (P.E a) x :=
         (P.differentiableOn_E a ha).differentiableAt (isOpen_ball.mem_nhds hx)
       have hER := hE.restrictScalars ℝ
-      refine ⟨(hχd a x).mul hER, ContinuousLinearMap.ext fun v ↦ ?_⟩
-      have := conjWirtingerDeriv_smul_apply (hχd a x) hER v
+      refine ⟨(P.differentiable_ofReal_χ a x).mul hER, ContinuousLinearMap.ext fun v ↦ ?_⟩
+      have := conjWirtingerDeriv_smul_apply (P.differentiable_ofReal_χ a x) hER v
       simp only [smul_eq_mul] at this
       rw [this, hE.conjWirtingerDeriv_eq_zero]
       simp [mul_comm]
@@ -143,89 +160,76 @@ theorem dbar_F (hρ : 0 < ρ) {x : Cn n} {t : Finset (Cn n)} (ht : ↑t ⊆ P.s)
       refine ⟨(differentiableAt_const (0 : ℂ)).congr_of_eventuallyEq (hfar a x hx'), ?_⟩
       rw [(hfar a x hx').conjWirtingerDeriv_eq, P.dbar_χ_eq_zero hx', smul_zero]
       exact (differentiableAt_const (0 : ℂ)).conjWirtingerDeriv_eq_zero
-  have h' : P.F =ᶠ[𝓝 x] fun y ↦ ∑ a ∈ P.near x ρ, (P.χ a y : ℂ) * P.E a y := by
-    filter_upwards [ball_mem_nhds x (half_pos hρ)] with y hy
-    refine P.F_eq_sum (fun a ha ↦ ((P.finite x ρ).mem_toFinset.1 ha).1) fun a ha hay ↦
-      (P.finite x ρ).mem_toFinset.2 ⟨ha, ?_⟩
-    rw [mem_closedBall]
-    linarith [dist_triangle a y x, mem_ball.1 hy]
-  have hsub : ↑(P.near x ρ) ⊆ P.s := fun a ha ↦ ((P.finite x ρ).mem_toFinset.1 ha).1
-  rw [h'.conjWirtingerDeriv_eq, conjWirtingerDeriv_fun_sum fun a ha ↦ (hterm a (hsub ha)).1,
+  have hsub := P.near_subset x ρ
+  rw [(P.eventuallyEq_F hρ x).conjWirtingerDeriv_eq,
+    conjWirtingerDeriv_fun_sum fun a ha ↦ (hterm a (hsub ha)).1,
     Finset.sum_congr rfl fun a ha ↦ (hterm a (hsub ha)).2]
   refine sum_eq_sum_of_forall_ne_zero hsub ht fun a ha hne ↦ ?_
   have hax : dist a x ≤ ρ / 2 :=
     not_lt.1 fun hlt ↦ hne (by rw [P.dbar_χ_eq_zero hlt, smul_zero])
-  exact ⟨(P.finite x ρ).mem_toFinset.2 ⟨ha, hax.trans (by linarith)⟩,
-    h a ha (hax.trans_lt (by linarith))⟩
+  exact ⟨P.mem_near.2 ⟨ha, hax.trans (by linarith)⟩, h a ha (hax.trans_lt (by linarith))⟩
 
+/-- Only the centres at distance `≤ ρ / 2` from `x` contribute to `∂̄F x`. -/
+private lemma dbar_F_eq_sum (hρ : 0 < ρ) {x : Cn n} {t : Finset (Cn n)} (ht : ↑t ⊆ P.s)
+    (h : ∀ a ∈ P.s, dist a x ≤ ρ / 2 → a ∈ t) :
+    conjWirtingerDeriv P.F x = ∑ a ∈ t, P.E a x • conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) x := by
+  rw [P.dbar_F hρ (P.near_subset x ρ) fun a ha h ↦ P.mem_near.2 ⟨ha, h.le⟩]
+  refine sum_eq_sum_of_forall_ne_zero (P.near_subset x ρ) ht fun a ha hne ↦ ?_
+  have hax : dist a x ≤ ρ / 2 :=
+    not_lt.1 fun hlt ↦ hne (by rw [P.dbar_χ_eq_zero hlt, smul_zero])
+  exact ⟨P.mem_near.2 ⟨ha, hax.trans (by linarith)⟩, h a ha hax⟩
+
+/-- `F = f` on `W`. -/
 theorem F_eq (hρ : 0 < ρ) {z : Cn n} (hz : z ∈ zeroSet T) : P.F z = f z := by
   obtain ⟨a, ha, haz⟩ := P.cover z hz
-  have hsub : ↑(P.near z (ρ / 2)) ⊆ P.s := fun b hb ↦ ((P.finite z _).mem_toFinset.1 hb).1
+  have hsub := P.near_subset z (ρ / 2)
   have h1 : ∑ b ∈ P.near z (ρ / 2), P.χ b z = 1 :=
-    P.sum_χ z _ hsub (fun b hb h ↦ (P.finite z _).mem_toFinset.2 ⟨hb, h⟩)
-      ⟨a, ha, haz.le.trans (by linarith)⟩
+    P.sum_χ z _ hsub (fun b hb h ↦ P.mem_near.2 ⟨hb, h⟩) ⟨a, ha, haz.le.trans (by linarith)⟩
   have h2 : P.F z = ∑ b ∈ P.near z (ρ / 2), (P.χ b z : ℂ) * f z := by
     refine Finset.sum_congr rfl fun b hb ↦ ?_
-    have hbz : dist b z ≤ ρ / 2 := ((P.finite z _).mem_toFinset.1 hb).2
+    have hbz := (P.mem_near.1 hb).2
     rw [P.E_eq b (hsub hb) z ⟨hz, by rw [mem_ball, dist_comm]; linarith⟩]
   rw [h2, ← Finset.sum_mul, ← ofReal_sum, h1, ofReal_one, one_mul]
 
+/-- A sum of at most `N` terms bounded by `K` after multiplication by `w ≥ 0`. -/
+private lemma norm_sum_mul_le {ι E : Type*} [SeminormedAddCommGroup E] {t : Finset ι} {u : ι → E}
+    {w K : ℝ} {N : ℕ} (hw : 0 ≤ w) (hK : 0 ≤ K) (ht : t.card ≤ N) (h : ∀ a ∈ t, ‖u a‖ * w ≤ K) :
+    ‖∑ a ∈ t, u a‖ * w ≤ N * K := by
+  refine (mul_le_mul_of_nonneg_right (norm_sum_le _ _) hw).trans ?_
+  rw [Finset.sum_mul]
+  refine (Finset.sum_le_sum h).trans ?_
+  rw [Finset.sum_const, nsmul_eq_mul]
+  exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 ht) hK
+
+/-- The weighted bound of the patched extension. -/
 theorem norm_F_le (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) (hCe : 0 ≤ Ce) (hB : ∀ z, 0 ≤ B z) (z : Cn n) :
     ‖P.F z‖ * Real.exp (-φ z) ≤ 2 * N * Ce * B z := by
-  have hsub : ↑(P.near z (ρ / 2)) ⊆ P.s := fun b hb ↦ ((P.finite z _).mem_toFinset.1 hb).1
-  have hdist (a : Cn n) (ha : a ∈ P.near z (ρ / 2)) : dist a z ≤ ρ / 2 :=
-    ((P.finite z _).mem_toFinset.1 ha).2
-  have hcard : (P.near z (ρ / 2)).card ≤ N :=
-    P.card_le z _ hsub fun a ha ↦ (hdist a ha).trans (by linarith)
   have h1 (a : Cn n) (ha : a ∈ P.near z (ρ / 2)) :
       ‖(P.χ a z : ℂ) * P.E a z‖ * Real.exp (-φ z) ≤ 2 * (Ce * B z) := by
-    have := hdist a ha
+    have haz := (P.mem_near.1 ha).2
     rw [norm_mul, norm_real, Real.norm_of_nonneg (P.χ_mem a z).1, mul_assoc]
-    refine mul_le_mul (P.χ_mem a z).2 (P.norm_E_le a (hsub ha) z ?_ z ?_) (by positivity)
-      zero_le_two
+    refine mul_le_mul (P.χ_mem a z).2 (P.norm_E_le a (P.near_subset _ _ ha) z ?_ z ?_)
+      (by positivity) zero_le_two
     · rw [mem_ball, dist_comm]; linarith
     · linarith
-  refine (mul_le_mul_of_nonneg_right (norm_sum_le _ _) (Real.exp_pos _).le).trans ?_
-  rw [Finset.sum_mul]
-  refine (Finset.sum_le_sum h1).trans ?_
-  rw [Finset.sum_const, nsmul_eq_mul]
-  refine (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hcard)
-    (mul_nonneg zero_le_two (mul_nonneg hCe (hB z)))).trans_eq (by ring)
+  refine (norm_sum_mul_le (Real.exp_pos _).le (mul_nonneg zero_le_two (mul_nonneg hCe (hB z)))
+    (P.card_near_le hρ z) h1).trans_eq (by ring)
 
+/-- The weighted bound of `∂̄F`. -/
 theorem norm_dbar_F_le (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) (hCe : 0 ≤ Ce) (hCχ : 0 ≤ Cχ)
     (hB : ∀ z, 0 ≤ B z) (z : Cn n) :
     ‖conjWirtingerDeriv P.F z‖ * Real.exp (-φ z) ≤ N * Cχ * Ce * B z := by
-  have hsub : ↑(P.near z (ρ / 2)) ⊆ P.s := fun b hb ↦ ((P.finite z _).mem_toFinset.1 hb).1
-  have hdist (a : Cn n) (ha : a ∈ P.near z (ρ / 2)) : dist a z ≤ ρ / 2 :=
-    ((P.finite z _).mem_toFinset.1 ha).2
-  have hcard : (P.near z (ρ / 2)).card ≤ N :=
-    P.card_le z _ hsub fun a ha ↦ (hdist a ha).trans (by linarith)
-  have hF : conjWirtingerDeriv P.F z =
-      ∑ a ∈ P.near z (ρ / 2), P.E a z • conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) z := by
-    rw [P.dbar_F hρ (x := z) (t := P.near z ρ)
-      (fun a ha ↦ ((P.finite z _).mem_toFinset.1 ha).1)
-      fun a ha h ↦ (P.finite z _).mem_toFinset.2 ⟨ha, h.le⟩]
-    refine sum_eq_sum_of_forall_ne_zero (s := P.s)
-      (fun a ha ↦ ((P.finite z _).mem_toFinset.1 ha).1) hsub fun a ha hne ↦ ?_
-    have haz : dist a z ≤ ρ / 2 :=
-      not_lt.1 fun hlt ↦ hne (by rw [P.dbar_χ_eq_zero hlt, smul_zero])
-    exact ⟨(P.finite z _).mem_toFinset.2 ⟨ha, haz.trans (by linarith)⟩,
-      (P.finite z _).mem_toFinset.2 ⟨ha, haz⟩⟩
   have h1 (a : Cn n) (ha : a ∈ P.near z (ρ / 2)) :
       ‖P.E a z • conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) z‖ * Real.exp (-φ z)
         ≤ Cχ * (Ce * B z) := by
-    have := hdist a ha
-    have hE := P.norm_E_le a (hsub ha) z (by rw [mem_ball, dist_comm]; linarith) z (by linarith)
+    have haz := (P.mem_near.1 ha).2
+    have has := P.near_subset _ _ ha
+    have hE := P.norm_E_le a has z (by rw [mem_ball, dist_comm]; linarith) z (by linarith)
     rw [norm_smul, mul_right_comm, mul_comm Cχ]
-    exact mul_le_mul hE (P.norm_dbar_χ_le (hsub ha) hCχ z) (norm_nonneg _)
-      (mul_nonneg hCe (hB z))
-  rw [hF]
-  refine (mul_le_mul_of_nonneg_right (norm_sum_le _ _) (Real.exp_pos _).le).trans ?_
-  rw [Finset.sum_mul]
-  refine (Finset.sum_le_sum h1).trans ?_
-  rw [Finset.sum_const, nsmul_eq_mul]
-  refine (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hcard)
-    (mul_nonneg hCχ (mul_nonneg hCe (hB z)))).trans_eq (by ring)
+    exact mul_le_mul hE (P.norm_dbar_χ_le has hCχ z) (norm_nonneg _) (mul_nonneg hCe (hB z))
+  rw [P.dbar_F_eq_sum hρ (P.near_subset z (ρ / 2)) fun a ha h ↦ P.mem_near.2 ⟨ha, h⟩]
+  refine (norm_sum_mul_le (Real.exp_pos _).le (mul_nonneg hCχ (mul_nonneg hCe (hB z)))
+    (P.card_near_le hρ z) h1).trans_eq (by ring)
 
 /-- On `B(w, ρ/8)`, `w ∈ W`, the form `∂̄F` is `T` times `∑ q_a ∂̄χ_a`, where the holomorphic
 `q_a` are the quotients by `T` of differences of local extensions. -/
@@ -240,7 +244,7 @@ theorem exists_local_division (hρ : 0 < ρ) (hT : IsDefining T) {w : Cn n} (hw 
   set t : Finset (Cn n) := (P.near w ρ).filter fun a ↦ dist a w < 5 * ρ / 8 with htdef
   have ht (a : Cn n) (ha : a ∈ t) : a ∈ P.s ∧ dist a w < 5 * ρ / 8 := by
     rw [htdef, Finset.mem_filter] at ha
-    exact ⟨((P.finite w _).mem_toFinset.1 ha.1).1, ha.2⟩
+    exact ⟨P.near_subset _ _ ha.1, ha.2⟩
   have hball (a : Cn n) (ha : dist a w < 5 * ρ / 8) : ball w (ρ / 4) ⊆ ball a ρ := by
     refine ball_subset_ball' ?_
     rw [dist_comm]
@@ -263,40 +267,26 @@ theorem exists_local_division (hρ : 0 < ρ) (hT : IsDefining T) {w : Cn n} (hw 
   refine ⟨t, j, q, fun a ha ↦ (ht a ha).1, hj, hjw, fun a ha ↦ (ht a ha).2,
     fun a ha ↦ (hq a ha).1, fun a ha ↦ (hq a ha).2, fun x hx ↦ ?_⟩
   rw [mem_ball] at hx
-  have hmem (a : Cn n) (ha : a ∈ P.s) (hax : dist a x ≤ ρ / 2) : a ∈ t := by
-    have h := dist_triangle a x w
+  have hmem (y : Cn n) (hy : dist y w < ρ / 8) (a : Cn n) (ha : a ∈ P.s)
+      (hay : dist a y ≤ ρ / 2) : a ∈ t := by
+    have h := dist_triangle a y w
     rw [htdef, Finset.mem_filter]
-    exact ⟨(P.finite w _).mem_toFinset.2 ⟨ha, mem_closedBall.2 (by linarith)⟩, by linarith⟩
+    exact ⟨P.mem_near.2 ⟨ha, by linarith⟩, by linarith⟩
   have htsub : ↑t ⊆ P.s := fun a ha ↦ (ht a ha).1
   -- `∑ ∂̄χ_a = 0` near `x`, because `∑ χ_a = 1` there
   have hsum : ∑ a ∈ t, conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) x = 0 := by
     have h1 : (fun y ↦ ∑ a ∈ t, (P.χ a y : ℂ)) =ᶠ[𝓝 x] fun _ ↦ 1 := by
       filter_upwards [isOpen_ball.mem_nhds (mem_ball.2 hx : x ∈ ball w (ρ / 8))] with y hy
       rw [mem_ball] at hy
-      rw [← ofReal_sum, P.sum_χ y t htsub, ofReal_one]
-      · intro a ha hay
-        have h := dist_triangle a y w
-        rw [htdef, Finset.mem_filter]
-        exact ⟨(P.finite w _).mem_toFinset.2 ⟨ha, mem_closedBall.2 (by linarith)⟩, by linarith⟩
-      · have h := dist_triangle j w y
-        rw [dist_comm w y] at h
-        exact ⟨j, hj, by linarith⟩
+      rw [← ofReal_sum, P.sum_χ y t htsub (hmem y hy), ofReal_one]
+      have h := dist_triangle j w y
+      rw [dist_comm w y] at h
+      exact ⟨j, hj, by linarith⟩
     rw [← conjWirtingerDeriv_fun_sum (s := t) (g := fun a y ↦ (P.χ a y : ℂ)) (x := x),
       h1.conjWirtingerDeriv_eq]
     · exact (differentiableAt_const (1 : ℂ)).conjWirtingerDeriv_eq_zero
-    · exact fun a _ ↦
-        (ofRealCLM.contDiff.comp (P.contDiff_χ a)).differentiable (by simp : (∞ : WithTop ℕ∞) ≠ 0) x
-  have hF : conjWirtingerDeriv P.F x =
-      ∑ a ∈ t, P.E a x • conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) x := by
-    rw [P.dbar_F hρ (x := x) (t := P.near x ρ)
-      (fun a ha ↦ ((P.finite x _).mem_toFinset.1 ha).1)
-      fun a ha h ↦ (P.finite x _).mem_toFinset.2 ⟨ha, h.le⟩]
-    refine sum_eq_sum_of_forall_ne_zero (s := P.s)
-      (fun a ha ↦ ((P.finite x _).mem_toFinset.1 ha).1) htsub fun a ha hne ↦ ?_
-    have hax : dist a x ≤ ρ / 2 :=
-      not_lt.1 fun hlt ↦ hne (by rw [P.dbar_χ_eq_zero hlt, smul_zero])
-    exact ⟨(P.finite x _).mem_toFinset.2 ⟨ha, mem_closedBall.2 (hax.trans (by linarith))⟩,
-      hmem a ha hax⟩
+    · exact fun a _ ↦ P.differentiable_ofReal_χ a x
+  have hF := P.dbar_F_eq_sum hρ htsub (hmem x hx)
   have hxw : x ∈ ball w (ρ / 4) := mem_ball.2 (hx.trans (by linarith))
   calc conjWirtingerDeriv P.F x
       = ∑ a ∈ t, (P.E a x - P.E j x) • conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) x := by
@@ -382,8 +372,7 @@ theorem exists_eq_smul_of_local {T : Cn n → ℂ} (hT : IsDefining T) {E : Type
       rw [hD' x hxU, inv_smul_smul₀ (show T x ≠ 0 from hx)]
     · rw [hoff z h0, hD' z hz, inv_smul_smul₀ h0]
   have hTs : ContDiff ℝ ∞ T :=
-    (hT.differentiable.differentiableOn.contDiffOn_of_finiteDimensional isOpen_univ
-      |> contDiffOn_univ.1).restrict_scalars ℝ
+    hT.differentiable.contDiff_of_finiteDimensional.restrict_scalars ℝ
   have hloc (z : Cn n) : ∃ U, IsOpen U ∧ z ∈ U ∧ ∃ g' : Cn n → E, ContDiffOn ℝ ∞ g' U ∧
       ∀ x ∈ U, D x = T x • g' x := by
     by_cases h0 : T z = 0
@@ -431,18 +420,6 @@ theorem isClosedForm_of_dbar_eq {T : Cn n → ℂ} (hT : IsDefining T) {F : Cn n
     (hF.contDiffAt.of_le (WithTop.coe_le_coe.2 (le_top : (2 : ℕ∞) ≤ ⊤))) v w
   rw [key, key, ← hsymm]
 
-/-- The Levi form is additive on smooth functions. -/
-theorem levi_sub {u u' : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (hu' : ContDiff ℝ ∞ u') (z v : Cn n) :
-    levi (fun y ↦ u y - u' y) z v = levi u z v - levi u' z v := by
-  have h (f : Cn n → ℝ) (hf : ContDiff ℝ ∞ f) : Differentiable ℝ f ∧
-      Differentiable ℝ (fderiv ℝ f) :=
-    ⟨hf.differentiable (by simp),
-      (hf.fderiv_right (m := ∞) (by simp)).differentiable (by simp)⟩
-  have h1 : fderiv ℝ (fun y ↦ u y - u' y) = fun y ↦ fderiv ℝ u y - fderiv ℝ u' y :=
-    funext fun y ↦ fderiv_fun_sub ((h u hu).1 y) ((h u' hu').1 y)
-  simp only [levi, h1, fderiv_fun_sub ((h u hu).2 z) ((h u' hu').2 z), sub_apply]
-  ring
-
 /-- The bound of `g` away from `W`. -/
 theorem norm_le_of_far {T : Cn n → ℂ} {φ L : Cn n → ℝ} {z : Cn n} {g D : Cn n →L⋆[ℂ] ℂ}
     {C₀ A : ℝ} (hD : D = T z • g) (hL : Real.exp (L z) ≤ C₀ * ‖T z‖)
@@ -481,8 +458,7 @@ theorem PatchData.norm_quotient_le {T : Cn n → ℂ} {φ L : Cn n → ℝ} {f :
   refine weighted_le_of_circle (U := ball w (ρ / 8)) isOpen_ball (M := M) (F := q)
     (φ := fun y ↦ φ y - L y) (z := z) (v := v) (fun s hs ↦ mem_ball.2 (hcircle s hs))
     (hq.mono hU)
-    ((hreg.contDiff_weight.sub hreg.contDiff_log).of_le
-      (WithTop.coe_le_coe.2 (le_top : (2 : ℕ∞) ≤ ⊤))).contDiffOn
+    (contDiff_infty.1 (hreg.contDiff_weight.sub hreg.contDiff_log) 2).contDiffOn
     (fun x _ u ↦ hlevi x u) fun s hs ↦ ?_
   set x := z + s • v
   have hxw : x ∈ ball w (ρ / 8) := mem_ball.2 (hcircle s hs.le)
@@ -511,19 +487,14 @@ theorem PatchData.norm_quotient_le {T : Cn n → ℂ} {φ L : Cn n → ℝ} {f :
   rw [mul_assoc]
   exact (mul_le_mul_of_nonneg_left h5 (le_max_right _ _)).trans_eq (by ring)
 
-/-- The bound of `g` near `W`, by the maximum principle on a circle in the normal line. -/
-theorem PatchData.norm_le_of_near {T : Cn n → ℂ} {φ L : Cn n → ℝ} {f : Cn n → ℂ}
-    {B : Cn n → ℝ} {ρ ε c M C₀ : ℝ} {N : ℕ} {Cχ Ce : ℝ} (P : PatchData T φ f B ρ N Cχ Ce)
-    (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) (hρε : ρ ≤ ε / 16) (hCe : 0 ≤ Ce) (hCχ : 0 ≤ Cχ)
-    (hB : ∀ z, 0 ≤ B z) (hT : IsDefining T) (hε : IsUniformlyFlat ε T)
-    (hreg : IsRegularPair c M C₀ (ρ / 64) T φ L) {g : Cn n → (Cn n →L⋆[ℂ] ℂ)}
-    (hg : ∀ (U : Set (Cn n)) (g' : Cn n → (Cn n →L⋆[ℂ] ℂ)), IsOpen U → ContinuousOn g' U →
-      (∀ z ∈ U, conjWirtingerDeriv P.F z = T z • g' z) → EqOn g g' U)
-    {z w₁ : Cn n} (hw₁ : w₁ ∈ zeroSet T) (hz : dist z w₁ < ρ / 64) :
-    ‖g z‖ * Real.exp (L z - φ z) ≤
-      N * Cχ * Real.exp (M * (ρ / 16) ^ 2) * (2 * max C₀ 0 * Ce) * B z := by
-  obtain ⟨w, hw, -, hmin⟩ := exists_forall_dist_le hT ⟨w₁, hw₁⟩ z
-  have hzw : dist z w < ρ / 64 := (hmin w₁ hw₁).trans_lt hz
+/-- Let `w` be a point of `W` nearest to `z`, at distance `< ρ / 64`. There is a circle
+`z + e^{iθ} v` of radius `ρ / 16` in a direction normal to `W` at `w`, which stays close to `w` and
+away from `W`. -/
+private lemma exists_normal_circle {T : Cn n → ℂ} {ρ ε : ℝ} (hρ : 0 < ρ)
+    (hρε : ρ ≤ ε / 16) (hT : IsDefining T) (hε : IsUniformlyFlat ε T) {z w : Cn n}
+    (hw : w ∈ zeroSet T) (hzw : dist z w < ρ / 64) (hmin : ∀ w' ∈ zeroSet T, dist z w ≤ dist z w') :
+    ∃ v : Cn n, ‖v‖ = ρ / 16 ∧ (∀ s : ℂ, ‖s‖ ≤ 1 → dist (z + s • v) w < ρ / 8) ∧
+      ∀ s : ℂ, ‖s‖ = 1 → ∀ w' ∈ zeroSet T, ρ / 64 ≤ dist (z + s • v) w' := by
   set ν : Cn n := z - w with hν
   set K := (fderiv ℂ T w).toLinearMap.ker with hK
   have hνK : ν ∈ Kᗮ := sub_mem_orthogonal_of_forall_dist_le hT hw hmin
@@ -538,6 +509,44 @@ theorem PatchData.norm_le_of_near {T : Cn n → ℂ} {φ L : Cn n → ℝ} {f : 
   set v : Cn n := ((ρ / 16 : ℝ) : ℂ) • e with hv
   have hvn : ‖v‖ = ρ / 16 := by
     rw [hv, norm_smul, he1, mul_one, norm_real, Real.norm_of_nonneg (by positivity)]
+  refine ⟨v, hvn, fun s hs ↦ ?_, fun s hs w' hw' ↦ ?_⟩
+  · have h1 : ‖s • v‖ ≤ ρ / 16 := by
+      rw [norm_smul, hvn]
+      exact mul_le_of_le_one_left (by positivity) hs
+    have h2 := dist_triangle (z + s • v) z w
+    rw [dist_self_add_left] at h2
+    linarith
+  have hsv : ‖s • v‖ = ρ / 16 := by rw [norm_smul, hs, one_mul, hvn]
+  have hzs : z + s • v = w + (ν + s • v) := by rw [hν]; abel
+  have hmem : ν + s • v ∈ Kᗮ :=
+    Submodule.add_mem _ hνK (Submodule.smul_mem _ _ (Submodule.smul_mem _ _ he))
+  have hlow : ρ / 64 ≤ ‖ν + s • v‖ := by
+    have := norm_sub_le (ν + s • v) ν
+    rw [add_sub_cancel_left] at this
+    linarith
+  have hup : ‖ν + s • v‖ < ε := by
+    have := norm_add_le ν (s • v)
+    linarith
+  rw [hzs]
+  by_cases h : w' = w
+  · rw [h, dist_self_add_left]
+    exact hlow
+  · exact hlow.trans (norm_lt_dist_of_normal hT hε hw hmem hup hw' h).le
+
+/-- The bound of `g` near `W`, by the maximum principle on a circle in the normal line. -/
+theorem PatchData.norm_le_of_near {T : Cn n → ℂ} {φ L : Cn n → ℝ} {f : Cn n → ℂ}
+    {B : Cn n → ℝ} {ρ ε c M C₀ : ℝ} {N : ℕ} {Cχ Ce : ℝ} (P : PatchData T φ f B ρ N Cχ Ce)
+    (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) (hρε : ρ ≤ ε / 16) (hCe : 0 ≤ Ce) (hCχ : 0 ≤ Cχ)
+    (hB : ∀ z, 0 ≤ B z) (hT : IsDefining T) (hε : IsUniformlyFlat ε T)
+    (hreg : IsRegularPair c M C₀ (ρ / 64) T φ L) {g : Cn n → (Cn n →L⋆[ℂ] ℂ)}
+    (hg : ∀ (U : Set (Cn n)) (g' : Cn n → (Cn n →L⋆[ℂ] ℂ)), IsOpen U → ContinuousOn g' U →
+      (∀ z ∈ U, conjWirtingerDeriv P.F z = T z • g' z) → EqOn g g' U)
+    {z w₁ : Cn n} (hw₁ : w₁ ∈ zeroSet T) (hz : dist z w₁ < ρ / 64) :
+    ‖g z‖ * Real.exp (L z - φ z) ≤
+      N * Cχ * Real.exp (M * (ρ / 16) ^ 2) * (2 * max C₀ 0 * Ce) * B z := by
+  obtain ⟨w, hw, -, hmin⟩ := exists_forall_dist_le hT ⟨w₁, hw₁⟩ z
+  have hzw : dist z w < ρ / 64 := (hmin w₁ hw₁).trans_lt hz
+  obtain ⟨v, hvn, hcircle, hfar⟩ := exists_normal_circle hρ hρε hT hε hw hzw hmin
   obtain ⟨t, j, q, htsub, hj, hjw, ht, hq, hqE, heq⟩ := P.exists_local_division hρ hT hw
   have hgz : g z = ∑ a ∈ t, q a z • conjWirtingerDeriv (fun y ↦ (P.χ a y : ℂ)) z := by
     refine hg (ball w (ρ / 8)) _ isOpen_ball ?_ heq (mem_ball.2 (by linarith))
@@ -546,33 +555,6 @@ theorem PatchData.norm_le_of_near {T : Cn n → ℂ} {φ L : Cn n → ℝ} {f : 
     · exact ((ofRealCLM.contDiff.comp (P.contDiff_χ a)).of_le
         (by exact_mod_cast le_top)).continuous_conjWirtingerDeriv
           |>.continuousOn
-  have hcircle (s : ℂ) (hs : ‖s‖ ≤ 1) : dist (z + s • v) w < ρ / 8 := by
-    have h1 : ‖s • v‖ ≤ ρ / 16 := by
-      rw [norm_smul, hvn]
-      exact mul_le_of_le_one_left (by positivity) hs
-    have h2 := dist_triangle (z + s • v) z w
-    rw [dist_self_add_left] at h2
-    linarith
-  -- on the circle `z + e^{iθ} v` one is far from `W`
-  have hfar (s : ℂ) (hs : ‖s‖ = 1) :
-      ∀ w' ∈ zeroSet T, ρ / 64 ≤ dist (z + s • v) w' := by
-    intro w' hw'
-    have hsv : ‖s • v‖ = ρ / 16 := by rw [norm_smul, hs, one_mul, hvn]
-    have hzs : z + s • v = w + (ν + s • v) := by rw [hν]; abel
-    have hmem : ν + s • v ∈ Kᗮ :=
-      Submodule.add_mem _ hνK (Submodule.smul_mem _ _ (Submodule.smul_mem _ _ he))
-    have hlow : ρ / 64 ≤ ‖ν + s • v‖ := by
-      have := norm_sub_le (ν + s • v) ν
-      rw [add_sub_cancel_left] at this
-      linarith
-    have hup : ‖ν + s • v‖ < ε := by
-      have := norm_add_le ν (s • v)
-      linarith
-    rw [hzs]
-    by_cases h : w' = w
-    · rw [h, dist_self_add_left]
-      exact hlow
-    · exact hlow.trans (norm_lt_dist_of_normal hT hε hw hmem hup hw' h).le
   have hbound (a : Cn n) (ha : a ∈ t) (haz : dist a z < 1) :
       ‖q a z‖ * Real.exp (-(φ z - L z)) ≤
         Real.exp (M * (ρ / 16) ^ 2) * (2 * max C₀ 0 * Ce * B z) := by
@@ -603,11 +585,7 @@ theorem PatchData.norm_le_of_near {T : Cn n → ℂ} {φ L : Cn n → ℝ} {f : 
     rw [norm_smul, mul_right_comm, mul_comm Cχ]
     exact mul_le_mul h (P.norm_dbar_χ_le (htsub hat) hCχ z) (norm_nonneg _) hR0
   rw [hgz']
-  refine (mul_le_mul_of_nonneg_right (norm_sum_le _ _) (Real.exp_pos _).le).trans ?_
-  rw [Finset.sum_mul]
-  refine (Finset.sum_le_sum h1).trans ?_
-  rw [Finset.sum_const, nsmul_eq_mul]
-  refine (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hcard) (mul_nonneg hCχ hR0)).trans_eq ?_
+  refine (PatchData.norm_sum_mul_le (Real.exp_pos _).le (mul_nonneg hCχ hR0) hcard h1).trans_eq ?_
   rw [hR]
   ring
 

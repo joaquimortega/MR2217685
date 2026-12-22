@@ -10,6 +10,7 @@ public import FockHypersurfaces.Twisted
 public import FockHypersurfaces.Area
 public import FockHypersurfaces.Norms
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Theorem 1: interpolation
@@ -31,77 +32,34 @@ open TauCeti
 /-- Exponential decay is integrable on `ℂⁿ`. -/
 theorem integrable_exp_neg_mul_norm {κ : ℝ} (hκ : 0 < κ) :
     Integrable (fun x : Cn n ↦ Real.exp (-κ * ‖x‖)) := by
-  set N : ℕ := Module.finrank ℝ (Cn n) + 1
-  have h : Integrable (fun x : Cn n ↦ (1 + ‖x‖) ^ (-(N : ℝ))) :=
-    integrable_one_add_norm (by simp [N])
-  refine (h.const_mul (Real.exp κ * N.factorial / κ ^ N)).mono' (by fun_prop)
-    (ae_of_all _ fun x ↦ ?_)
-  have h1 : 0 < 1 + ‖x‖ := by positivity
-  have h2 := Real.pow_div_factorial_le_exp (κ * (1 + ‖x‖)) (by positivity) N
-  have h3 : (κ * (1 + ‖x‖)) ^ N ≤ Real.exp (κ * (1 + ‖x‖)) * N.factorial := by
-    rwa [div_le_iff₀ (by positivity)] at h2
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.rpow_neg h1.le, Real.rpow_natCast,
-    ← div_eq_mul_inv, div_div, le_div_iff₀ (by positivity)]
-  calc Real.exp (-κ * ‖x‖) * (κ ^ N * (1 + ‖x‖) ^ N)
-      = Real.exp (-κ * ‖x‖) * (κ * (1 + ‖x‖)) ^ N := by rw [mul_pow]
-    _ ≤ Real.exp (-κ * ‖x‖) * (Real.exp (κ * (1 + ‖x‖)) * N.factorial) := by gcongr
-    _ = Real.exp κ * N.factorial := by
-        rw [← mul_assoc, ← Real.exp_add]; congr 2; ring
+  simpa only [neg_mul] using TauCeti.integrable_exp_neg_mul_norm volume hκ
 
-/-- A real-differentiable function with `∂̄F = 0` is holomorphic. -/
-private theorem differentiable_of_conjWirtingerDeriv_eq_zero {F : Cn n → ℂ}
-    (hF : Differentiable ℝ F) (h : ∀ z v, conjWirtingerDeriv F z v = 0) : Differentiable ℂ F := by
-  intro z
-  have hI (v : Cn n) : fderiv ℝ F z (I • v) = I • fderiv ℝ F z v := by
-    have h1 := h z v
-    rw [conjWirtingerDeriv_apply, smul_eq_zero] at h1
-    have h2 := h1.resolve_left (by norm_num)
-    rw [smul_eq_mul] at h2 ⊢
-    linear_combination (-I) * h2 + fderiv ℝ F z (I • v) * I_sq
-  let L : Cn n →L[ℂ] ℂ :=
-    { toFun := fderiv ℝ F z
-      map_add' := map_add _
-      map_smul' := fun a v ↦ by
-        have ha : a • v = a.re • v + a.im • (I • v) := by
-          conv_lhs => rw [← re_add_im a]
-          rw [add_smul, mul_smul, coe_smul, coe_smul]
-        simp only [RingHom.id_apply]
-        rw [ha, map_add, map_smul, map_smul, hI, smul_eq_mul, smul_eq_mul, real_smul, real_smul]
-        linear_combination (fderiv ℝ F z v) * re_add_im a
-      cont := (fderiv ℝ F z).continuous }
-  exact (hasFDerivAt_of_restrictScalars ℝ (f' := L) (hF z).hasFDerivAt rfl).differentiableAt
+/-- A Gaussian is integrable on `ℂⁿ`. -/
+theorem integrable_exp_neg_mul_norm_sq {a : ℝ} (ha : 0 < a) :
+    Integrable (fun x : Cn n ↦ Real.exp (-a * ‖x‖ ^ 2)) := by
+  have := (GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := Cn n)
+    (b := (a : ℂ)) (by simpa using ha) 0 0).norm
+  refine this.congr (ae_of_all _ fun x ↦ ?_)
+  simp [Complex.norm_exp, ← ofReal_pow]
 
-/-- `∂̄(F - T u) = ∂̄F - T ∂̄u` for holomorphic `T`. -/
-private theorem conjWirtingerDeriv_sub_mul {F T u : Cn n → ℂ} (hF : Differentiable ℝ F)
-    (hT : Differentiable ℂ T) (hu : Differentiable ℝ u) (z v : Cn n) :
-    conjWirtingerDeriv (fun x ↦ F x - T x * u x) z v =
-      conjWirtingerDeriv F z v - T z * conjWirtingerDeriv u z v := by
-  have hTr : HasFDerivAt T ((fderiv ℂ T z).restrictScalars ℝ) z :=
-    (hT z).hasFDerivAt.restrictScalars ℝ
-  have h : HasFDerivAt (fun x ↦ F x - T x * u x)
-      (fderiv ℝ F z - (T z • fderiv ℝ u z + u z • (fderiv ℂ T z).restrictScalars ℝ)) z :=
-    (hF z).hasFDerivAt.sub (hTr.mul (hu z).hasFDerivAt)
-  simp only [conjWirtingerDeriv_apply, h.fderiv, sub_apply, add_apply, smul_apply,
-    ContinuousLinearMap.coe_restrictScalars', map_smul, smul_eq_mul]
-  linear_combination (-(2 : ℂ)⁻¹ * u z * fderiv ℂ T z v) * I_sq
+/-- A bounded majorant is square integrable against an exponential kernel. -/
+private lemma integrable_sq_mul_exp_neg_norm_sub {B : Cn n → ℝ} {S κ : ℝ} (hBm : Measurable B)
+    (hB0 : ∀ z, 0 ≤ B z) (hBS : ∀ z, B z ≤ S) (hκ : 0 < κ) (z : Cn n) :
+    Integrable (fun ζ ↦ B ζ ^ 2 * Real.exp (-κ * ‖z - ζ‖)) := by
+  refine (((integrable_exp_neg_mul_norm (n := n) hκ).comp_sub_left z).const_mul (S ^ 2)).mono'
+    (by fun_prop) (ae_of_all _ fun ζ ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  gcongr
+  exacts [hB0 ζ, hBS ζ]
 
 /-- The Levi form of the weight `2(φ - L) + 2e‖z‖²`. -/
 private theorem two_mul_le_levi_weight {φ L : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ)
     (hL : ContDiff ℝ ∞ L) {c e : ℝ} (he : 0 < e)
     (hc : ∀ z v, c * ‖v‖ ^ 2 ≤ levi φ z v - levi L z v) (z v : Cn n) :
     2 * c * ‖v‖ ^ 2 ≤ levi (fun z ↦ 2 * (φ z - L z) + 2 * e * ‖z - 0‖ ^ 2) z v := by
-  have h2 : (2 : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := WithTop.coe_le_coe.2 le_top
-  have hφ2 : ContDiffAt ℝ 2 φ z := hφ.contDiffAt.of_le h2
-  have hL2 : ContDiffAt ℝ 2 (fun x ↦ -1 * L x) z := contDiffAt_const.mul (hL.contDiffAt.of_le h2)
-  have hsq : ContDiffAt ℝ 2 (fun x : Cn n ↦ ‖x - 0‖ ^ 2) z :=
-    ((contDiff_id.sub contDiff_const).norm_sq ℂ).contDiffAt
-  have hd : ContDiffAt ℝ 2 (fun x ↦ φ x + -1 * L x) z := hφ2.add hL2
-  have heq : (fun z ↦ 2 * (φ z - L z) + 2 * e * ‖z - 0‖ ^ 2) =
-      fun x ↦ 2 * (φ x + -1 * L x) + 2 * e * ‖x - 0‖ ^ 2 := by
-    funext x; ring
-  rw [heq, levi_add (contDiffAt_const.mul hd) (contDiffAt_const.mul hsq),
-    levi_const_mul 2 hd, levi_const_mul (2 * e) hsq, levi_add hφ2 hL2,
-    levi_const_mul (-1) (hL.contDiffAt.of_le h2), levi_norm_sub_sq]
+  have hd : ContDiffAt ℝ 2 (fun x ↦ φ x - L x) z := (contDiff_infty.1 (hφ.sub hL) 2).contDiffAt
+  rw [levi_add_const_mul_norm_sub_sq (u := fun x ↦ 2 * (φ x - L x)) (contDiffAt_const.mul hd),
+    levi_const_mul 2 hd, levi_sub hφ hL]
   have := hc z v
   have : 0 ≤ 2 * e * ‖v‖ ^ 2 := by positivity
   linarith
@@ -133,6 +91,41 @@ private theorem sq_weighted_mul_integral_le {k φ : Cn n → ℝ} (hk : IsCutoff
     exact mul_le_of_le_one_left (sq_nonneg _) (hk.mem_Icc ζ).2
   · simp only [image_eq_zero_of_notMem_tsupport hζ, zero_mul]
     exact indicator_nonneg (fun _ _ ↦ sq_nonneg _) _
+
+/-- The pointwise estimate behind `setIntegral_sub_mul_le`, for the values `F`, `T`, `u` of the
+functions at a point, with `t` the value of `e ‖z‖²` and `s ≤ 2` that of `√(1 + ‖z - z₀‖²)`. -/
+private lemma sq_norm_sub_mul_exp_le {F T u : ℂ} {φ L t κ s : ℝ} (hT : ‖T‖ ≤ Real.exp L)
+    (ht : 0 ≤ t) (hκ : 0 ≤ κ) (hs : s ≤ 2) :
+    (‖F - T * u‖ * Real.exp (-(φ + t))) ^ 2 ≤
+      2 * (‖F‖ * Real.exp (-φ)) ^ 2 + 2 * Real.exp (2 * κ) *
+        (‖u‖ ^ 2 * Real.exp (-(2 * (φ - L) + 2 * t)) * Real.exp (-κ * s)) := by
+  set w := Real.exp (-(φ + t)) with hw
+  have h1 : ‖F - T * u‖ * w ≤ ‖F‖ * Real.exp (-φ) + ‖T‖ * ‖u‖ * w := by
+    have h2 : ‖F‖ * w ≤ ‖F‖ * Real.exp (-φ) := by
+      gcongr
+      rw [hw, Real.exp_le_exp]
+      linarith
+    refine le_trans ?_ (add_le_add h2 le_rfl)
+    rw [← add_mul, ← norm_mul]
+    gcongr
+    exact norm_sub_le _ _
+  have h3 : (‖T‖ * ‖u‖ * w) ^ 2 ≤ ‖u‖ ^ 2 * Real.exp (-(2 * (φ - L) + 2 * t)) := by
+    have h4 : ‖T‖ * w ≤ Real.exp (L - (φ + t)) := by
+      rw [sub_eq_add_neg, Real.exp_add]
+      exact mul_le_mul_of_nonneg_right hT (Real.exp_pos _).le
+    have h5 : Real.exp (L - (φ + t)) ^ 2 = Real.exp (-(2 * (φ - L) + 2 * t)) := by
+      rw [sq, ← Real.exp_add]; congr 1; ring
+    rw [← h5, mul_right_comm, mul_comm (‖u‖ ^ 2), ← mul_pow]
+    exact pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right h4 (norm_nonneg _)) 2
+  have h6 : 1 ≤ Real.exp (2 * κ) * Real.exp (-κ * s) := by
+    rw [← Real.exp_add]
+    exact Real.one_le_exp (by nlinarith)
+  have h7 : (‖T‖ * ‖u‖ * w) ^ 2 ≤ Real.exp (2 * κ) *
+      (‖u‖ ^ 2 * Real.exp (-(2 * (φ - L) + 2 * t)) * Real.exp (-κ * s)) :=
+    (h3.trans (le_mul_of_one_le_right (by positivity) h6)).trans_eq (by ring)
+  have h8 := pow_le_pow_left₀ (by positivity) h1 2
+  have h9 := add_sq_le (a := ‖F‖ * Real.exp (-φ)) (b := ‖T‖ * ‖u‖ * w)
+  linarith
 
 /-- The local `L²` estimate of the corrected extension `F₀ - T u`. -/
 private theorem setIntegral_sub_mul_le {F₀ T u : Cn n → ℂ} {φ L B : Cn n → ℝ}
@@ -182,45 +175,14 @@ private theorem setIntegral_sub_mul_le {F₀ T u : Cn n → ℂ} {φ L B : Cn n 
       _ = C₁ ^ 2 * Real.exp κ * (B z ^ 2 * Real.exp (-κ * ‖z₀ - z‖)) := by ring
   have hWab : ∀ z ∈ ball z₀ 1, W z ≤ 2 * a z + 2 * Real.exp (2 * κ) * b z := by
     intro z hz
-    set w₀ := Real.exp (-(φ z + e * ‖z‖ ^ 2)) with hw₀
-    have h1 : ‖F₀ z - T z * u z‖ * w₀ ≤ ‖F₀ z‖ * w₀ + ‖T z‖ * ‖u z‖ * w₀ := by
-      rw [← add_mul, ← norm_mul]; gcongr; exact norm_sub_le _ _
-    have h2 : ‖F₀ z‖ * w₀ ≤ ‖F₀ z‖ * Real.exp (-φ z) := by
-      gcongr
-      rw [hw₀, Real.exp_le_exp]
-      nlinarith [sq_nonneg ‖z‖]
-    have h3 : (‖T z‖ * ‖u z‖ * w₀) ^ 2 ≤ ‖u z‖ ^ 2 * Real.exp (-ψ z) := by
-      have h4 : ‖T z‖ * w₀ ≤ Real.exp (L z - φ z) * Real.exp (-e * ‖z‖ ^ 2) := by
-        refine (mul_le_mul_of_nonneg_right (hTL z) (Real.exp_pos _).le).trans_eq ?_
-        rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
-      have h5 : Real.exp (-e * ‖z‖ ^ 2) ^ 2 = Real.exp (-(2 * e) * ‖z‖ ^ 2) := by
-        rw [sq, ← Real.exp_add]; congr 1; ring
-      have h9 : Real.exp (-ψ z) =
-          Real.exp (L z - φ z) ^ 2 * Real.exp (-(2 * e) * ‖z‖ ^ 2) := by
-        rw [sq, ← Real.exp_add, ← Real.exp_add]
-        congr 1
-        simp only [hψ, sub_zero]; ring
-      rw [h9, ← h5, ← mul_pow (Real.exp (L z - φ z)), mul_right_comm, mul_comm (‖u z‖ ^ 2),
-        ← mul_pow]
-      exact pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right h4 (norm_nonneg _)) 2
-    have h6 : 1 ≤ Real.exp (2 * κ) * Real.exp (-κ * √(1 + ‖z - z₀‖ ^ 2)) := by
-      rw [← Real.exp_add]
-      refine Real.one_le_exp ?_
-      rw [mem_ball, dist_eq_norm] at hz
-      have : √(1 + ‖z - z₀‖ ^ 2) ≤ 2 := by
-        rw [Real.sqrt_le_left (by norm_num)]
-        nlinarith [norm_nonneg (z - z₀)]
-      nlinarith
-    have h7 : (‖T z‖ * ‖u z‖ * w₀) ^ 2 ≤ Real.exp (2 * κ) * b z := by
-      refine h3.trans ?_
-      have := le_mul_of_one_le_right
-        (show 0 ≤ ‖u z‖ ^ 2 * Real.exp (-ψ z) by positivity) h6
-      refine this.trans_eq ?_
-      simp only [hb]; ring
-    have h8 := pow_le_pow_left₀ (by positivity) (h1.trans (add_le_add h2 le_rfl)) 2
-    have h9 := add_sq_le (a := ‖F₀ z‖ * Real.exp (-φ z)) (b := ‖T z‖ * ‖u z‖ * w₀)
-    simp only [hW, ha, ← hw₀]
-    linarith
+    rw [mem_ball, dist_eq_norm] at hz
+    have hs : √(1 + ‖z - z₀‖ ^ 2) ≤ 2 := by
+      rw [Real.sqrt_le_left (by norm_num)]
+      nlinarith [norm_nonneg (z - z₀)]
+    have hψz : ψ z = 2 * (φ z - L z) + 2 * (e * ‖z‖ ^ 2) := by
+      simp only [hψ, sub_zero]; ring
+    simp only [hW, ha, hb, hψz]
+    exact sq_norm_sub_mul_exp_le (hTL z) (by positivity) hκ.le hs
   have haint : IntegrableOn a (ball z₀ 1) :=
     (hac.continuousOn.integrableOn_compact (isCompact_closedBall z₀ 1)).mono_set
       ball_subset_closedBall
@@ -264,10 +226,8 @@ private theorem exists_approx_extension (n : ℕ) {ε : ℝ} (hε : 0 < ε) (M :
   have hBS (z : Cn n) : B z ≤ S := hS (mem_range_self z)
   have ⟨hφ, hL⟩ := And.intro hP.contDiff_weight hP.contDiff_log
   set ψ : Cn n → ℝ := fun z ↦ 2 * (φ z - L z) + 2 * e * ‖z - 0‖ ^ 2 with hψ
-  have hψd : ContDiff ℝ ∞ ψ := by
-    have : ContDiff ℝ ∞ (fun z : Cn n ↦ ‖z - 0‖ ^ 2) :=
-      (contDiff_id.sub contDiff_const).norm_sq ℂ
-    exact (contDiff_const.mul (hφ.sub hL)).add (contDiff_const.mul this)
+  have hψd : ContDiff ℝ ∞ ψ :=
+    (contDiff_const.mul (hφ.sub hL)).add (contDiff_const.mul (contDiff_norm_sub_sq 0))
   have hψlevi := two_mul_le_levi_weight hφ hL he hP.le_sub
   -- the two weights
   have hexp (z : Cn n) : Real.exp (-ψ z) =
@@ -280,13 +240,8 @@ private theorem exists_approx_extension (n : ℕ) {ε : ℝ} (hε : 0 < ε) (M :
     rw [hexp, ← mul_assoc, ← mul_pow, ← mul_pow]
     exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) (hgB z) 2)
       (Real.exp_pos _).le
-  have hgauss : Integrable (fun z : Cn n ↦ Real.exp (-(2 * e) * ‖z‖ ^ 2)) := by
-    have := (GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := Cn n)
-      (b := ((2 * e : ℝ) : ℂ)) (by simpa using he) 0 0).norm
-    refine this.congr (ae_of_all _ fun z ↦ ?_)
-    simp [Complex.norm_exp, ← ofReal_pow]
   have hgint : Integrable (fun z ↦ ‖g z‖ ^ 2 * Real.exp (-ψ z)) := by
-    refine (hgauss.const_mul (C₁ ^ 2 * S ^ 2)).mono'
+    refine ((integrable_exp_neg_mul_norm_sq (mul_pos two_pos he)).const_mul (C₁ ^ 2 * S ^ 2)).mono'
       ((hg.contDiff.continuous.norm.pow 2).mul
         (Real.continuous_exp.comp hψd.continuous.neg)).aestronglyMeasurable
       (ae_of_all _ fun z ↦ ?_)
@@ -299,21 +254,17 @@ private theorem exists_approx_extension (n : ℕ) {ε : ℝ} (hε : 0 < ε) (M :
   have hF₀d : Differentiable ℝ F₀ := hF₀.differentiable (by simp)
   have hud : Differentiable ℝ u := hu.differentiable (by simp)
   have hFd : Differentiable ℂ F := by
-    refine differentiable_of_conjWirtingerDeriv_eq_zero
-      (hF₀d.sub ((hT.differentiable.restrictScalars ℝ).mul hud)) fun z v ↦ ?_
-    rw [conjWirtingerDeriv_sub_mul hF₀d hT.differentiable hud, hF₀g, hug]
+    have hTd := hT.differentiable.restrictScalars ℝ
+    refine differentiable_sub_of_conjWirtingerDeriv_eq hF₀d (hTd.mul hud) fun z ↦ ?_
+    rw [hF₀g, conjWirtingerDeriv_fun_mul (hTd z) (hud z),
+      (hT.differentiable z).conjWirtingerDeriv_eq_zero, hug]
     simp
   refine ⟨F, hFd, fun z hz ↦ ?_, fun z₀ ↦ ?_⟩
   · have : T z = 0 := hz
     simp [hF, this, hF₀f z hz]
   -- the local `L²` estimate
   set J := ∫ ζ, B ζ ^ 2 * Real.exp (-κ * ‖z₀ - ζ‖) with hJ
-  have hJint : Integrable (fun ζ ↦ B ζ ^ 2 * Real.exp (-κ * ‖z₀ - ζ‖)) := by
-    refine (((integrable_exp_neg_mul_norm (n := n) hκ).comp_sub_left z₀).const_mul (S ^ 2)).mono'
-      (by fun_prop) (ae_of_all _ fun ζ ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity)]
-    gcongr
-    exacts [hB0 ζ, hBS ζ]
+  have hJint := integrable_sq_mul_exp_neg_norm_sub hBm hB0 hBS hκ z₀
   have hbJ : ∫ z, ‖u z‖ ^ 2 * Real.exp (-ψ z) * Real.exp (-κ * √(1 + ‖z - z₀‖ ^ 2)) ≤
       C₂ * C₁ ^ 2 * J := by
     refine (hloc z₀).trans ?_
@@ -330,14 +281,11 @@ private theorem exists_approx_extension (n : ℕ) {ε : ℝ} (hε : 0 < ε) (M :
       nlinarith
   have hWJ := setIntegral_sub_mul_le hF₀.continuous hT.differentiable.continuous hu.continuous
     hφ.continuous hL.continuous hP.norm_le hκ he hF₀B z₀ hJint huint hbJ
-  have h2 : (2 : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := WithTop.coe_le_coe.2 le_top
-  have hsq : ContDiff ℝ 2 (fun x : Cn n ↦ ‖x - 0‖ ^ 2) :=
-    (contDiff_id.sub contDiff_const).norm_sq ℂ
+  have hφ2 : ContDiff ℝ 2 φ := contDiff_infty.1 hφ 2
   have hφe : ContDiff ℝ 2 (fun z ↦ φ z + e * ‖z - 0‖ ^ 2) :=
-    (hφ.of_le h2).add (contDiff_const.mul hsq)
+    hφ2.add (contDiff_const.mul (contDiff_norm_sub_sq 0))
   have hlevi (x v : Cn n) : levi (fun z ↦ φ z + e * ‖z - 0‖ ^ 2) x v ≤ M' * ‖v‖ ^ 2 := by
-    rw [levi_add (hφ.contDiffAt.of_le h2) (contDiffAt_const.mul hsq.contDiffAt),
-      levi_const_mul e hsq.contDiffAt, levi_norm_sub_sq, hM', add_mul, one_mul]
+    rw [levi_add_const_mul_norm_sub_sq hφ2.contDiffAt, hM', add_mul, one_mul]
     refine add_le_add ((hP.weight_mem x v).2.trans ?_) (mul_le_of_le_one_left (sq_nonneg _) he1)
     gcongr
     exact le_max_left _ _
@@ -429,7 +377,7 @@ private theorem exists_top_norm_le (n : ℕ) (κ C : ℝ) :
   have hfS : ∀ w ∈ zeroSet T, ‖f w‖ * Real.exp (-φ w) ≤ S := by
     intro w hw
     refine (ENNReal.ofReal_le_iff_le_toReal hfin.ne).1 ?_
-    rw [traceNorm, ite_eq_left rfl]
+    rw [traceNorm_top]
     exact le_iSup₂ (f := fun z (_ : z ∈ zeroSet T) ↦
       ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) w hw
   have hS0 : 0 ≤ S := ENNReal.toReal_nonneg
@@ -444,7 +392,7 @@ private theorem exists_top_norm_le (n : ℕ) (κ C : ℝ) :
     rw [← Real.sqrt_sq hS0, ← Real.sqrt_mul' _ (sq_nonneg S)]
     exact Real.le_sqrt_of_sq_le (h2.trans_eq (by ring))
   have h3 : traceNorm φ ⊤ T f = ENNReal.ofReal S := (ENNReal.ofReal_toReal hfin.ne).symm
-  rw [h3, ← ENNReal.ofReal_mul (Real.sqrt_nonneg _), fockNorm, ite_eq_left rfl]
+  rw [h3, ← ENNReal.ofReal_mul (Real.sqrt_nonneg _), fockNorm_top]
   exact iSup_le fun z ↦ ENNReal.ofReal_le_ofReal (h1 z)
 
 /-- The integral of `aᵠ` over `W` against an exponential kernel centred at `z`. -/
@@ -598,7 +546,6 @@ private theorem exists_lt_norm_le (n : ℕ) {ε M κ C : ℝ} (hε : 0 < ε) (h�
   set κ' := min (κ * q / 4) 1
   have hκ'0 : 0 < κ' := lt_min (by positivity) one_pos
   obtain ⟨Cs, hCs⟩ := trace_submean n (M := M) (p := q) hε hq0
-  obtain ⟨Ca, hCa⟩ := area_ball_le n hε 1
   set K : ℝ := Cs * Real.exp (3 * κ')
   have hK0 : 0 ≤ K := by positivity
   set I₂ := ∫ ζ : Cn n, Real.exp (-(κ / 2) * ‖ζ‖)
@@ -608,9 +555,7 @@ private theorem exists_lt_norm_le (n : ℕ) {ε M κ C : ℝ} (hε : 0 < ε) (h�
   have hDtop : D ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hI₃top
   refine ⟨D ^ (1 / q), ENNReal.rpow_ne_top_of_nonneg (by positivity) hDtop,
     fun T φ hT hflat hφ hlevi f hf hfin H ↦ ?_⟩
-  have : IsLocallyFiniteMeasure (area T) :=
-    ⟨fun z ↦ ⟨ball z 1, ball_mem_nhds z one_pos,
-      (hCa T hT hflat z).trans_lt ENNReal.coe_lt_top⟩⟩
+  have := isLocallyFiniteMeasure_area hε hT hflat
   set a : Cn n → ℝ := fun w ↦ ‖f w‖ * Real.exp (-φ w)
   have ha0 (w) : 0 ≤ a w := by positivity
   set N := ∫⁻ w, ENNReal.ofReal (a w ^ q) ∂area T
@@ -697,6 +642,7 @@ theorem exists_extension (n : ℕ) {m M ε r c : ℝ} (hε : 0 < ε) (hr : 0 < r
         hfo.trans (mul_le_mul_right (hFn.trans (mul_le_mul_right htr _)) _)
     _ = E * D * E * traceNorm φ p T f := by ring
 
+/-- The mass in the direction `0` vanishes. -/
 theorem leviMass_zero (u : Cn n → ℝ) (z : Cn n) (r : ℝ) : leviMass u z r 0 = 0 := by
   simp [leviMass, levi]
 
@@ -725,8 +671,7 @@ theorem theorem1 {m M ε : ℝ} {φ : Cn n → ℝ} {T : Cn n → ℂ} (hφ : Is
       have := hφ.pos
       exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 (by positivity)).ne'
         (measure_ball_pos _ _ hr0).ne'
-    have hfi : leviMass φ z r v ≠ ⊤ :=
-      (hm.2.trans_lt (ENNReal.mul_lt_top (by simp) measure_ball_lt_top)).ne
+    have hfi : leviMass φ z r v ≠ ⊤ := hφ.leviMass_ne_top z v r
     have : leviMass (fun x ↦ Real.log ‖T x‖) z r v / leviMass φ z r v ≤ b := by
       refine le_trans ?_ hr.le
       refine le_trans ?_ (le_iSup _ z)

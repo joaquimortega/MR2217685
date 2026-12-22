@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockHypersurfaces.BasicEstimate
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The weighted measure `e^{-φ} dV` and limits in `L²`
@@ -29,17 +30,21 @@ abbrev cbasis (j : Fin n) : Cn n := EuclideanSpace.single j 1
 def wMeas (φ : Cn n → ℝ) : Measure (Cn n) :=
   volume.withDensity fun z ↦ ENNReal.ofReal (Real.exp (-φ z))
 
+/-- Lebesgue measure is absolutely continuous with respect to `e^{-φ} dV`. -/
 theorem volume_ac_wMeas {φ : Cn n → ℝ} (hφ : Continuous φ) : volume ≪ wMeas φ := by
   refine withDensity_absolutelyContinuous' (by fun_prop) (.of_forall fun z ↦ ?_)
   exact (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
 
+/-- `e^{-φ} dV` is absolutely continuous with respect to Lebesgue measure. -/
 theorem wMeas_ac_volume (φ : Cn n → ℝ) : wMeas φ ≪ volume := by
   exact withDensity_absolutelyContinuous _ _
 
+/-- `e^{-φ} dV` is locally finite for continuous `φ`. -/
 theorem isLocallyFiniteMeasure_wMeas {φ : Cn n → ℝ} (hφ : Continuous φ) :
     IsLocallyFiniteMeasure (wMeas φ) := by
   exact IsLocallyFiniteMeasure.withDensity_ofReal (by fun_prop)
 
+/-- The integral with respect to `e^{-φ} dV` as a weighted Lebesgue integral. -/
 theorem integral_wMeas {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : Cn n → ℝ}
     (hφ : Continuous φ) (f : Cn n → E) :
     ∫ z, f z ∂wMeas φ = ∫ z, Real.exp (-φ z) • f z := by
@@ -47,6 +52,7 @@ theorem integral_wMeas {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {�
     (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
   simp [ENNReal.toReal_ofReal (Real.exp_pos _).le]
 
+/-- Integrability with respect to `e^{-φ} dV` as weighted Lebesgue integrability. -/
 theorem integrable_wMeas_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {φ : Cn n → ℝ} (hφ : Continuous φ) (f : Cn n → E) :
     Integrable f (wMeas φ) ↔ Integrable fun z ↦ Real.exp (-φ z) • f z := by
@@ -54,12 +60,31 @@ theorem integrable_wMeas_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
   simp [ENNReal.toReal_ofReal (Real.exp_pos _).le]
 
-theorem memLp_two_wMeas_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+/-- Membership in `L²(e^{-φ} dV)` in terms of the weighted square integral. -/
+theorem memLp_two_wMeas_iff {E : Type*} [NormedAddCommGroup E]
     {φ : Cn n → ℝ} (hφ : Continuous φ) {f : Cn n → E} (hf : AEStronglyMeasurable f volume) :
     MemLp f 2 (wMeas φ) ↔ Integrable fun z ↦ ‖f z‖ ^ 2 * Real.exp (-φ z) := by
   have hf' : AEStronglyMeasurable f (wMeas φ) := hf.mono_ac (wMeas_ac_volume φ)
   rw [memLp_two_iff_integrable_sq_norm hf', integrable_wMeas_iff hφ]
   simp only [smul_eq_mul, mul_comm]
+
+/-- `e^{x} e^{-x} = 1` in `ℂ`. -/
+theorem ofReal_exp_mul_exp_neg (x : ℝ) : (Real.exp x : ℂ) * (Real.exp (-x) : ℂ) = 1 := by
+  rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
+
+/-- If `f` is square integrable for the weight `φ`, then `f e^{-φ/2}` is in `L²(dV)`. -/
+theorem memLp_two_mul_exp_neg_half {φ : Cn n → ℝ} (hφ : Continuous φ) {f : Cn n → ℂ}
+    (hf : AEStronglyMeasurable f volume)
+    (hi : Integrable fun z ↦ ‖f z‖ ^ 2 * Real.exp (-φ z)) :
+    MemLp (fun z ↦ f z * (Real.exp (-φ z / 2) : ℂ)) 2 volume := by
+  have hm : AEStronglyMeasurable (fun z ↦ f z * (Real.exp (-φ z / 2) : ℂ)) volume :=
+    hf.mul (Continuous.aestronglyMeasurable (by fun_prop))
+  rw [memLp_two_iff_integrable_sq_norm hm]
+  refine hi.congr (.of_forall fun z ↦ ?_)
+  dsimp only
+  rw [norm_mul, mul_pow, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+    ← Real.exp_natCast_mul]
+  ring_nf
 
 /-- A compactly supported continuous multiple of a weighted `L²` function is in `L²(dV)`. -/
 theorem memLp_mul_of_wMeas {φ : Cn n → ℝ} (hφ : Continuous φ) {f χ : Cn n → ℂ}
@@ -68,24 +93,18 @@ theorem memLp_mul_of_wMeas {φ : Cn n → ℝ} (hφ : Continuous φ) {f χ : Cn 
   have hfm : AEStronglyMeasurable f volume :=
     hf.aestronglyMeasurable.mono_ac (volume_ac_wMeas hφ)
   have h := (memLp_two_wMeas_iff hφ hfm).1 hf
-  have hg : MemLp (fun z ↦ f z * (Real.exp (-φ z / 2) : ℂ)) 2 volume := by
-    have hm : AEStronglyMeasurable (fun z ↦ f z * (Real.exp (-φ z / 2) : ℂ)) volume :=
-      hfm.mul (Continuous.aestronglyMeasurable (by fun_prop))
-    rw [memLp_two_iff_integrable_sq_norm hm]
-    refine h.congr (.of_forall fun z ↦ ?_)
-    dsimp only
-    rw [norm_mul, mul_pow, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-      ← Real.exp_natCast_mul]
-    ring_nf
+  have hg := memLp_two_mul_exp_neg_half hφ hfm h
   have hw : MemLp (fun z ↦ χ z * (Real.exp (φ z / 2) : ℂ)) ∞ volume :=
     (show Continuous fun z ↦ χ z * (Real.exp (φ z / 2) : ℂ) by fun_prop).memLp_of_hasCompactSupport
       hc.mul_right
   refine (hg.mul hw (r := 2)).ae_eq (.of_forall fun z ↦ ?_)
   have h1 : (Real.exp (φ z / 2) : ℂ) * (Real.exp (-φ z / 2) : ℂ) = 1 := by
-    rw [← ofReal_mul, ← Real.exp_add, neg_div, add_neg_cancel, Real.exp_zero, ofReal_one]
+    rw [neg_div]
+    exact ofReal_exp_mul_exp_neg _
   simp only [Pi.mul_apply]
   linear_combination (χ z * f z) * h1
 
+/-- A function in `L²(e^{-φ} dV)`, `φ` continuous, is locally integrable. -/
 theorem locallyIntegrable_of_wMeas {φ : Cn n → ℝ} (hφ : Continuous φ) {f : Cn n → ℂ}
     (hf : MemLp f 2 (wMeas φ)) : LocallyIntegrable f volume := by
   rw [locallyIntegrable_iff]
@@ -131,11 +150,7 @@ theorem tendsto_integral_sq_weight {E : Type*} [NormedAddCommGroup E] [NormedSpa
         rw [hs, indicator_of_mem hz, norm_smul, mul_pow, Real.norm_of_nonneg (Real.sqrt_nonneg _),
           Real.sq_sqrt (hw0 z), mul_comm]
       · simp [hus z hz]
-    rw [h2, Lp.norm_toLp, (hmem u hu).eLpNorm_eq_integral_rpow_norm two_ne_zero
-      ENNReal.ofNat_ne_top, ENNReal.toReal_ofReal (by positivity)]
-    simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (integral_nonneg fun _ ↦ by positivity)]
-    norm_num
+    rw [h2, MemLp.norm_toLp_sq]
   have hlim : Tendsto (fun k ↦ (hmem _ (hf k)).toLp _) atTop (𝓝 ((hmem g hg).toLp _)) := by
     rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm'']
     have hb : Tendsto (fun k ↦ ENNReal.ofReal (max C 0) * eLpNorm (f k - g) 2 volume) atTop

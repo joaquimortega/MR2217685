@@ -36,46 +36,12 @@ structure IsRegularPair (c M C η : ℝ) (T : Cn n → ℂ) (φ L : Cn n → ℝ
   norm_le : ∀ z, ‖T z‖ ≤ Real.exp (L z)
   le_norm : ∀ z, (∀ w ∈ zeroSet T, η ≤ dist z w) → Real.exp (L z) ≤ C * ‖T z‖
 
-private lemma volume_real_ball {r : ℝ} (hr : 0 < r) :
-    volume.real (ball (0 : Cn n) r) =
-      r ^ Module.finrank ℝ (Cn n) * volume.real (ball (0 : Cn n) 1) := by
-  simp only [measureReal_def, Measure.addHaar_ball_of_pos volume (0 : Cn n) hr,
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hr.le _)]
-
-private lemma volume_real_ball_pos {r : ℝ} (hr : 0 < r) :
-    0 < volume.real (ball (0 : Cn n) r) :=
-  ENNReal.toReal_pos (measure_ball_pos volume (0 : Cn n) hr).ne' measure_ball_lt_top.ne
-
-/-- A cut-off has integral between the volumes of the two balls. -/
-private lemma integral_cutoff_mem {r₁ r₂ : ℝ} {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) :
-    ∫ ζ, k ζ ∈ Icc (volume.real (ball (0 : Cn n) r₁)) (volume.real (ball (0 : Cn n) r₂)) := by
-  have hi : Integrable k := hk.isTest.contDiff.continuous.integrable_of_hasCompactSupport
-    hk.isTest.hasCompactSupport
-  constructor
-  · have h1 : ∫ ζ in ball (0 : Cn n) r₁, k ζ = volume.real (ball (0 : Cn n) r₁) := by
-      rw [setIntegral_congr_fun measurableSet_ball (g := fun _ ↦ (1 : ℝ))
-        fun x hx ↦ hk.eq_one x (ball_subset_closedBall hx)]
-      simp
-    rw [← h1]
-    exact setIntegral_le_integral hi (ae_of_all _ fun x ↦ (hk.mem_Icc x).1)
-  · rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ball (0 : Cn n) r₂)
-      fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hk.isTest.tsupport_subset h)]
-    refine (setIntegral_mono_on hi.integrableOn (integrableOn_const measure_ball_lt_top.ne)
-      measurableSet_ball fun x _ ↦ (hk.mem_Icc x).2).trans ?_
-    simp
-
 /-- A weight stays a weight if the upper bound is increased. -/
 private lemma IsWeight.mono_upper {m M M' : ℝ} {φ : Cn n → ℝ} (hφ : IsWeight m M φ) (h : M ≤ M') :
     IsWeight m M' φ :=
   ⟨hφ.continuous, hφ.pos, hφ.le_integral, fun χ hχ h0 v ↦
     (hφ.integral_le χ hχ h0 v).trans <| mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right h (sq_nonneg _)) (integral_nonneg h0)⟩
-
-private lemma IsDefining.exists_ne_zero {T : Cn n → ℂ} (hT : IsDefining T) : ∃ z, T z ≠ 0 := by
-  by_contra! h
-  refine hT.fderiv_ne_zero 0 (h 0) ?_
-  rw [show T = fun _ ↦ 0 from funext h]
-  exact fderiv_const_apply 0
 
 private lemma exists_inner_radius (d : ℕ) {V r a : ℝ} (hV : 0 < V) (hr : 0 < r) (M : ℝ)
     (ha : 0 < a) : ∃ r₁ ∈ Ioo 0 r, M * (r ^ d * V - r₁ ^ d * V) < a * (r₁ ^ d * V) := by
@@ -104,6 +70,12 @@ private lemma levi_inv_mul {g : Cn n → ℝ} (hg : ContDiff ℝ ∞ g) (K : ℝ
     levi (fun x ↦ K⁻¹ * g x) z v = levi g z v / K := by
   rw [levi_const_mul _ (contDiff_infty.1 hg 2).contDiffAt, inv_mul_eq_div]
 
+/-- The normalised average of a weight with a cut-off is uniformly close to the weight. -/
+private lemma IsWeight.abs_inv_mul_avg_sub_le {m M r₁ r₂ : ℝ} {φ : Cn n → ℝ} (hφ : IsWeight m M φ)
+    (hM : 0 ≤ M) {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) (hK : 0 < ∫ ζ, k ζ) (z : Cn n) :
+    |(∫ ζ, k ζ)⁻¹ * avg k φ z - φ z| ≤ M * r₂ ^ 2 :=
+  abs_inv_mul_sub_le hK (hφ.abs_avg_sub_le hM hk z)
+
 /-- The estimates for the averages used in `exists_isRegularPair`. -/
 private lemma regular_estimates {m M r r₁ c Δb : ℝ} {φ : Cn n → ℝ} {T : Cn n → ℂ}
     (hφ : IsWeight m M φ) (hM : 0 ≤ M) (hT : IsDefining T) (hr₁ : 0 < r₁) (hr₁r : r₁ < r)
@@ -118,8 +90,7 @@ private lemma regular_estimates {m M r r₁ c Δb : ℝ} {φ : Cn n → ℝ} {T 
   set u : Cn n → ℝ := fun x ↦ Real.log ‖T x‖
   have h0 := hT.exists_ne_zero
   have hui : LocallyIntegrable u := locallyIntegrable_log_norm hT.differentiable h0
-  have hktest : IsTest univ k :=
-    ⟨hk.isTest.contDiff, hk.isTest.hasCompactSupport, subset_univ _⟩
+  have hktest := hk.isTest.to_univ
   have hm := hφ.pos
   set K := ∫ ζ, k ζ with hKdef
   have ha := hφ.levi_avg_mem hktest (fun ζ ↦ (hk.mem_Icc ζ).1) z v
@@ -127,10 +98,7 @@ private lemma regular_estimates {m M r r₁ c Δb : ℝ} {φ : Cn n → ℝ} {T 
   have hb : 0 ≤ levi (avg k u) z v := by
     rw [levi_avg hktest hui]
     exact integral_log_norm_mul_levi_nonneg hT.differentiable h0
-      (χ := fun y ↦ k (y - z))
-      ⟨hktest.contDiff.comp (contDiff_id.sub contDiff_const),
-        hktest.hasCompactSupport.comp_homeomorph (Homeomorph.subRight z), subset_univ _⟩
-      (fun _ ↦ (hk.mem_Icc _).1) v
+      (hk.isTest.comp_sub_univ z) (fun _ ↦ (hk.mem_Icc _).1) v
   refine ⟨hb, ha.2, ?_⟩
   have hΔ0 : 0 ≤ volume.real (ball (0 : Cn n) r) - volume.real (ball (0 : Cn n) r₁) :=
     sub_nonneg.2 (measureReal_mono (ball_subset_ball hr₁r.le) measure_ball_lt_top.ne)
@@ -177,7 +145,7 @@ theorem exists_isRegularPair (n : ℕ) {m M ε r c : ℝ} (hε : 0 < ε) (hr : 0
   set K := ∫ ζ, k ζ with hKdef
   have hK : 0 < K := hk.integral_pos hr₁.1
   have hKV : r₁ ^ d * V ≤ K := by
-    rw [← volume_real_ball hr₁.1]; exact (integral_cutoff_mem hk).1
+    rw [← volume_real_ball hr₁.1]; exact hk.integral_mem_Icc.1
   refine ⟨c₁ * m₁ / 2, M', M' * r ^ 2, by positivity, fun η hη ↦ ?_⟩
   obtain ⟨C₂, hsing⟩ := singularity_bounds n hε hr₁.1 hη hk
   refine ⟨Real.exp (C₂ / K), fun φ T hφ hT hflat hdens ↦ ?_⟩
@@ -186,10 +154,8 @@ theorem exists_isRegularPair (n : ℕ) {m M ε r c : ℝ} (hε : 0 < ε) (hr : 0
   have h0 := hT.exists_ne_zero
   set u : Cn n → ℝ := fun x ↦ Real.log ‖T x‖
   have hui : LocallyIntegrable u := locallyIntegrable_log_norm hT.differentiable h0
-  have hktest : IsTest univ k :=
-    ⟨hk.isTest.contDiff, hk.isTest.hasCompactSupport, subset_univ _⟩
-  have hsmφ := contDiff_avg hktest hφ.continuous.locallyIntegrable
-  have hsmu := contDiff_avg hktest hui
+  have hsmφ := contDiff_avg hk.isTest.to_univ hφ.continuous.locallyIntegrable
+  have hsmu := contDiff_avg hk.isTest.to_univ hui
   have hΔ' : M' * (volume.real (ball (0 : Cn n) r) - volume.real (ball (0 : Cn n) r₁)) ≤
       c₁ * m₁ / 2 * (r₁ ^ d * V) := by
     rw [volume_real_ball hr, volume_real_ball hr₁.1]; exact hsmall.le
@@ -230,12 +196,7 @@ theorem exists_isRegularPair (n : ℕ) {m M ε r c : ℝ} (hε : 0 < ε) (hr : 0
       linarith
     refine (Real.exp_le_exp.2 h').trans_eq ?_
     rw [Real.exp_add, Real.exp_log (norm_pos_iff.2 hzT)]
-  · have h := hφ'.abs_avg_sub_le hM'0 hk z
-    rw [← hKdef] at h
-    have e : K⁻¹ * avg k φ z - φ z = (avg k φ z - φ z * K) / K := by field_simp
-    change |K⁻¹ * avg k φ z - φ z| ≤ M' * r ^ 2
-    rw [e, abs_div, abs_of_pos hK, div_le_iff₀ hK]
-    exact h
+  · exact hφ'.abs_inv_mul_avg_sub_le hM'0 hk hK z
 
 /-- The hypothesis under which sampling is proved: `Λ` is an average of `log |T|` over a circled
 probability measure `μ`, and at every point the Levi form of `Λ` exceeds that of `φ` by at least
@@ -286,6 +247,74 @@ private lemma map_smul_kernelMeasure {k : Cn n → ℝ} (hk : Continuous k)
   congr 1 with ζ
   rw [← he]
   simp only [hc a ha]
+
+private lemma integrable_kernelMeasure {k : Cn n → ℝ} (hk : Continuous k) (h0 : ∀ ζ, 0 ≤ k ζ)
+    (g : Cn n → ℝ) (h : Integrable (fun ζ ↦ k ζ * g ζ)) : Integrable g (kernelMeasure k) := by
+  rw [kernelMeasure, integrable_withDensity_iff (hk.div_const _).measurable.ennreal_ofReal
+    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine (h.div_const (∫ ξ, k ξ)).congr (ae_of_all _ fun ζ ↦ ?_)
+  dsimp only
+  rw [ENNReal.toReal_ofReal (div_nonneg (h0 _) (integral_nonneg h0))]
+  ring
+
+private lemma isProbabilityMeasure_kernelMeasure {k : Cn n → ℝ} (hk : Integrable k)
+    (h0 : ∀ ζ, 0 ≤ k ζ) (hK : 0 < ∫ ζ, k ζ) : IsProbabilityMeasure (kernelMeasure k) := by
+  refine ⟨?_⟩
+  rw [kernelMeasure, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+    ← ofReal_integral_eq_lintegral_ofReal (hk.div_const _)
+      (ae_of_all _ fun ζ ↦ div_nonneg (h0 ζ) hK.le), integral_div,
+    div_self hK.ne', ENNReal.ofReal_one]
+
+/-- The integral of a translate against `kernelMeasure k` is the normalised average. -/
+private lemma integral_comp_add_kernelMeasure {k : Cn n → ℝ} (hk : Continuous k)
+    (h0 : ∀ ζ, 0 ≤ k ζ) (g : Cn n → ℝ) (z : Cn n) :
+    ∫ ζ, g (z + ζ) ∂kernelMeasure k = (∫ ζ, k ζ)⁻¹ * avg k g z := by
+  rw [integral_kernelMeasure hk h0, avg, inv_mul_eq_div]
+
+/-- The normalised averages of `φ` and of `log |T|` with a cut-off `k` satisfy the domination
+hypothesis as soon as their Levi forms differ in some direction. -/
+private lemma isDominating_kernelMeasure {c C r₁ r₂ : ℝ} {T : Cn n → ℂ} (hT : IsDefining T)
+    {φ k : Cn n → ℝ} (hφ : Continuous φ) (hk : IsCutoff r₁ r₂ k) (hr₁ : 0 < r₁) (hc : 0 < c)
+    (hC : ∀ z, |(∫ ζ, k ζ)⁻¹ * avg k φ z - φ z| ≤ C)
+    (hlevi : ∀ z, ∃ v : Cn n, ‖v‖ = 1 ∧ levi (fun x ↦ (∫ ζ, k ζ)⁻¹ * avg k φ x) z v + c ≤
+      levi (fun x ↦ (∫ ζ, k ζ)⁻¹ * avg k (fun y ↦ Real.log ‖T y‖) x) z v) :
+    IsDominating c C r₂ T (fun x ↦ (∫ ζ, k ζ)⁻¹ * avg k φ x)
+      (fun x ↦ (∫ ζ, k ζ)⁻¹ * avg k (fun y ↦ Real.log ‖T y‖) x) (kernelMeasure k) := by
+  set u : Cn n → ℝ := fun x ↦ Real.log ‖T x‖
+  have hui : LocallyIntegrable u := locallyIntegrable_log_norm hT.differentiable hT.exists_ne_zero
+  have hkc : Continuous k := hk.isTest.contDiff.continuous
+  have hk0 (ζ : Cn n) : 0 ≤ k ζ := (hk.mem_Icc ζ).1
+  have hK : 0 < ∫ ζ, k ζ := hk.integral_pos hr₁
+  set φ' : Cn n → ℝ := fun x ↦ (∫ ζ, k ζ)⁻¹ * avg k φ x
+  set Λ : Cn n → ℝ := fun x ↦ (∫ ζ, k ζ)⁻¹ * avg k u x with hΛdef
+  have hφ2 : ContDiff ℝ 2 φ' := contDiff_infty.1
+    (contDiff_const.mul (contDiff_avg hk.isTest.to_univ hφ.locallyIntegrable)) 2
+  have hΛ2 : ContDiff ℝ 2 Λ :=
+    contDiff_infty.1 (contDiff_const.mul (contDiff_avg hk.isTest.to_univ hui)) 2
+  have hint {g : Cn n → ℝ} (hg : Continuous g) (z : Cn n) :
+      Integrable (fun ζ ↦ g (z + ζ)) (kernelMeasure k) :=
+    integrable_kernelMeasure hkc hk0 _ (hk.isTest.integrable_mul_comp_add hg z)
+  have hprob : IsProbabilityMeasure (kernelMeasure k) :=
+    isProbabilityMeasure_kernelMeasure hk.isTest.integrable hk0 hK
+  refine ⟨hφ2, hΛ2, hc, hprob, ?_, map_smul_kernelMeasure hkc hk.circled, fun z ↦ ?_,
+    fun z ↦ ?_, fun z ↦ ?_, fun z ↦ ?_, hlevi⟩
+  · rw [kernelMeasure, ae_withDensity_iff (hkc.div_const _).measurable.ennreal_ofReal]
+    refine ae_of_all _ fun ζ hζ ↦ ?_
+    rw [mem_closedBall_zero_iff]
+    refine (hk.norm_lt_of_ne_zero fun h ↦ hζ ?_).le
+    rw [h, zero_div, ENNReal.ofReal_zero]
+  · exact (withDensity_absolutelyContinuous _ _).ae_le
+      ((measurePreserving_add_left volume z).quasiMeasurePreserving.ae hT.ae_ne_zero)
+  · exact integrable_kernelMeasure hkc hk0 _
+      (hk.isTest.integrable_mul_comp_add_of_locallyIntegrable hui z)
+  · change Λ z = ∫ ζ, u (z + ζ) ∂kernelMeasure k
+    rw [integral_comp_add_kernelMeasure hkc hk0, hΛdef]
+  · have h1 : ∫ ζ, φ' (z + ζ) ∂kernelMeasure k ≤ ∫ ζ, (φ (z + ζ) + C) ∂kernelMeasure k :=
+      integral_mono (hint hφ2.continuous z) ((hint hφ z).add (integrable_const _))
+        fun ζ ↦ by linarith [(abs_le.1 (hC (z + ζ))).2]
+    rw [integral_add (hint hφ z) (integrable_const _), integral_comp_add_kernelMeasure hkc hk0 φ,
+      integral_const, probReal_univ, one_smul] at h1
+    exact h1
 
 /-- The estimate in one direction used in `exists_isDominating`. Here `v₀` stands for the volume
 of `B(0, r)`. -/
@@ -342,23 +371,6 @@ private lemma exists_unit_direction {φ Λ : Cn n → ℝ} {z v : Cn n} {c : ℝ
   rw [mul_add, e] at h'
   exact h'
 
-private lemma integrable_kernelMeasure {k : Cn n → ℝ} (hk : Continuous k) (h0 : ∀ ζ, 0 ≤ k ζ)
-    (g : Cn n → ℝ) (h : Integrable (fun ζ ↦ k ζ * g ζ)) : Integrable g (kernelMeasure k) := by
-  rw [kernelMeasure, integrable_withDensity_iff (hk.div_const _).measurable.ennreal_ofReal
-    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine (h.div_const (∫ ξ, k ξ)).congr (ae_of_all _ fun ζ ↦ ?_)
-  dsimp only
-  rw [ENNReal.toReal_ofReal (div_nonneg (h0 _) (integral_nonneg h0))]
-  ring
-
-private lemma isProbabilityMeasure_kernelMeasure {k : Cn n → ℝ} (hk : Integrable k)
-    (h0 : ∀ ζ, 0 ≤ k ζ) (hK : 0 < ∫ ζ, k ζ) : IsProbabilityMeasure (kernelMeasure k) := by
-  refine ⟨?_⟩
-  rw [kernelMeasure, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal (hk.div_const _)
-      (ae_of_all _ fun ζ ↦ div_nonneg (h0 ζ) hK.le), integral_div,
-    div_self hK.ne', ENNReal.ofReal_one]
-
 /-- The density hypothesis of Theorem 2 at one scale `r` gives the domination hypothesis. -/
 theorem exists_isDominating (n : ℕ) {m M r c : ℝ} (hr : 0 < r) (hc : 0 < c) :
     ∃ c' C C₁ ρ : ℝ, 0 < c' ∧ 0 ≤ ρ ∧ ∀ (φ : Cn n → ℝ) (T : Cn n → ℂ), IsWeight m M φ →
@@ -382,73 +394,27 @@ theorem exists_isDominating (n : ℕ) {m M r c : ℝ} (hr : 0 < r) (hc : 0 < c) 
   set K := ∫ ζ, k ζ with hKdef
   have hK : 0 < K := hk.integral_pos hr
   have hK2 : K ≤ 2 * (r ^ d * V) := by
-    have := (integral_cutoff_mem hk).2
+    have := hk.integral_mem_Icc.2
     rw [volume_real_ball (hr.trans hr₂)] at this
     exact this.trans htwo.le
   refine ⟨3 * c * m₁ / 8, M' * r₂ ^ 2, M' * r₂ ^ 2, r₂, by positivity, (hr.trans hr₂).le,
     fun φ T hφ hT hdens ↦ ?_⟩
   have hm : m₁ = m := by rw [hm₁, ite_eq_left hφ.pos]
   have hφ' : IsWeight m M' φ := hφ.mono_upper (le_max_left _ _)
-  have h0 := hT.exists_ne_zero
   set u : Cn n → ℝ := fun x ↦ Real.log ‖T x‖
-  have hui : LocallyIntegrable u := locallyIntegrable_log_norm hT.differentiable h0
-  have hkc : Continuous k := hk.isTest.contDiff.continuous
+  have hui : LocallyIntegrable u :=
+    locallyIntegrable_log_norm hT.differentiable hT.exists_ne_zero
   have hk0 (ζ : Cn n) : 0 ≤ k ζ := (hk.mem_Icc ζ).1
-  have hktest : IsTest univ k :=
-    ⟨hk.isTest.contDiff, hk.isTest.hasCompactSupport, subset_univ _⟩
-  have hsmφ := contDiff_avg hktest hφ.continuous.locallyIntegrable
-  have hsmu := contDiff_avg hktest hui
+  have hsmφ := contDiff_avg hk.isTest.to_univ hφ.continuous.locallyIntegrable
+  have hsmu := contDiff_avg hk.isTest.to_univ hui
   set φ' : Cn n → ℝ := fun x ↦ K⁻¹ * avg k φ x with hφ'def
   set Λ : Cn n → ℝ := fun x ↦ K⁻¹ * avg k u x with hΛdef
   have hφ2 : ContDiff ℝ 2 φ' := contDiff_infty.1 (contDiff_const.mul hsmφ) 2
   have hΛ2 : ContDiff ℝ 2 Λ := contDiff_infty.1 (contDiff_const.mul hsmu) 2
-  have hclose (z : Cn n) : |φ' z - φ z| ≤ M' * r₂ ^ 2 := by
-    have h := hφ'.abs_avg_sub_le hM'0 hk z
-    rw [← hKdef] at h
-    have e : φ' z - φ z = (avg k φ z - φ z * K) / K := by
-      simp only [hφ'def]; field_simp
-    rw [e, abs_div, abs_of_pos hK, div_le_iff₀ hK]
-    exact h
-  have hint {g : Cn n → ℝ} (hg : Continuous g) (z : Cn n) :
-      Integrable (fun ζ ↦ g (z + ζ)) (kernelMeasure k) :=
-    integrable_kernelMeasure hkc hk0 _ <| (hkc.mul (hg.comp (continuous_const.add
-      continuous_id))).integrable_of_hasCompactSupport hk.isTest.hasCompactSupport.mul_right
-  have hprob : IsProbabilityMeasure (kernelMeasure k) :=
-    isProbabilityMeasure_kernelMeasure
-      (hkc.integrable_of_hasCompactSupport hk.isTest.hasCompactSupport) hk0 hK
-  have hmean (z : Cn n) : ∫ ζ, φ (z + ζ) ∂kernelMeasure k = φ' z := by
-    rw [integral_kernelMeasure hkc hk0, ← hKdef, hφ'def]
-    simp only [avg, inv_mul_eq_div]
-  refine ⟨φ', Λ, kernelMeasure k,
-    ⟨hφ2, hΛ2, by positivity, hprob, ?_, map_smul_kernelMeasure hkc hk.circled, fun z ↦ ?_,
-      fun z ↦ ?_, fun z ↦ ?_, fun z ↦ ?_, fun z ↦ ?_⟩, ?_, hclose⟩
-  · rw [kernelMeasure, ae_withDensity_iff (hkc.div_const _).measurable.ennreal_ofReal]
-    refine ae_of_all _ fun ζ hζ ↦ ball_subset_closedBall
-      (hk.isTest.tsupport_subset (subset_tsupport k fun h ↦ hζ ?_))
-    rw [h, zero_div, ENNReal.ofReal_zero]
-  · refine (withDensity_absolutelyContinuous _ _).ae_le ?_
-    have hz : ∀ᵐ x : Cn n, T x ≠ 0 := by
-      rw [ae_iff]
-      simpa [zeroSet] using volume_zeroSet hT.differentiable h0
-    exact (measurePreserving_add_left volume z).quasiMeasurePreserving.ae hz
-  · have hi : Integrable (fun x ↦ k (x - z) * u x) :=
-      hui.integrable_smul_left_of_hasCompactSupport
-        (g := fun x ↦ k (x - z)) (hkc.comp (continuous_id.sub continuous_const))
-        (hk.isTest.hasCompactSupport.comp_homeomorph (Homeomorph.subRight z))
-    have hi' := hi.comp_add_left z
-    simp only [add_sub_cancel_left] at hi'
-    exact integrable_kernelMeasure hkc hk0 _ hi'
-  · change Λ z = ∫ ζ, u (z + ζ) ∂kernelMeasure k
-    rw [integral_kernelMeasure hkc hk0, ← hKdef, hΛdef]
-    simp only [avg, inv_mul_eq_div]
-  · have h1 : ∫ ζ, φ' (z + ζ) ∂kernelMeasure k ≤
-        ∫ ζ, (φ (z + ζ) + M' * r₂ ^ 2) ∂kernelMeasure k :=
-      integral_mono (hint hφ2.continuous z) ((hint hφ.continuous z).add (integrable_const _))
-        fun ζ ↦ by linarith [(abs_le.1 (hclose (z + ζ))).2]
-    rw [integral_add (hint hφ.continuous z) (integrable_const _), hmean, integral_const,
-      probReal_univ, one_smul] at h1
-    exact h1
-  · obtain ⟨v, hv, hd⟩ := hdens z
+  have hclose (z : Cn n) : |φ' z - φ z| ≤ M' * r₂ ^ 2 :=
+    hφ'.abs_inv_mul_avg_sub_le hM'0 hk hK z
+  have hdir (z : Cn n) : ∃ w : Cn n, ‖w‖ = 1 ∧ levi φ' z w + 3 * c * m₁ / 8 ≤ levi Λ z w := by
+    obtain ⟨v, hv, hd⟩ := hdens z
     have hab := dominating_estimate (v₀ := r ^ d * V) hφ' (hm ▸ hm₁0) hT hr hk hc hv hd
       (by rw [volume_real_ball hr, volume_real_ball (hr.trans hr₂), ← hm]; exact hsmall.le)
       hK2 (volume_real_ball hr).symm
@@ -458,10 +424,9 @@ theorem exists_isDominating (n : ℕ) {m M r c : ℝ} (hr : 0 < r) (hc : 0 < c) 
         div_le_div_iff_of_pos_right hK]
       exact hab
     exact exists_unit_direction hφ2 hΛ2 hv hv'
-  · refine (isWeight_iff_of_contDiff hφ2).2 ⟨hφ.pos, fun z v ↦ ?_⟩
-    have ha := hφ.levi_avg_mem hktest hk0 z v
-    rw [← hKdef] at ha
-    rw [hφ'def, levi_inv_mul hsmφ]
-    exact ⟨(le_div_iff₀ hK).2 ha.1, (div_le_iff₀ hK).2 ha.2⟩
+  exact ⟨φ', Λ, kernelMeasure k, isDominating_kernelMeasure hT hφ.continuous hk hr
+      (by positivity) hclose hdir,
+    (isWeight_iff_of_contDiff hφ2).2 ⟨hφ.pos, fun z v ↦
+      hφ.levi_inv_mul_avg_mem hk.isTest.to_univ hk0 hK z v⟩, hclose⟩
 
 end FH

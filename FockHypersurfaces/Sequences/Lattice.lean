@@ -24,6 +24,7 @@ namespace FH
 def lattice (a : ℝ) : Set ℂ :=
   Set.range fun k : ℤ × ℤ ↦ (⟨a * k.1, a * k.2⟩ : ℂ)
 
+/-- Different points of the lattice are at distance at least `a`. -/
 theorem dist_le_of_mem_lattice {a : ℝ} (ha : 0 < a) :
     ∀ x ∈ lattice a, ∀ y ∈ lattice a, x ≠ y → a ≤ dist x y := by
   rintro x ⟨⟨k, l⟩, rfl⟩ y ⟨⟨k', l'⟩, rfl⟩ hxy
@@ -39,9 +40,11 @@ theorem dist_le_of_mem_lattice {a : ℝ} (ha : 0 < a) :
   · refine le_trans (key k k' hk) (le_of_eq_of_le ?_ (Complex.abs_re_le_norm _))
     simp
 
+/-- The lattice is `a`-separated. -/
 theorem isSeparated_lattice {a : ℝ} (ha : 0 < a) : IsSeparated a (lattice a) :=
   ⟨ha, dist_le_of_mem_lattice ha⟩
 
+/-- A disc contains finitely many points of the lattice. -/
 theorem finite_lattice_inter_ball {a : ℝ} (ha : 0 < a) (z : ℂ) (r : ℝ) :
     (lattice a ∩ ball z r).Finite := by
   exact ((isSeparated_lattice ha).finite_inter (isCompact_closedBall z r)).subset
@@ -120,6 +123,7 @@ private theorem volume_ball_eq {r : ℝ} (hr : 0 ≤ r) (z : ℂ) :
   congr 1
   exact (ENNReal.ofReal_coe_nnreal (p := NNReal.pi)).symm
 
+/-- Lower bound for the number of points of the lattice in a disc. -/
 theorem le_ncard_lattice {a r : ℝ} (ha : 0 < a) (har : a ≤ r) (z : ℂ) :
     Real.pi * (r - a) ^ 2 ≤ a ^ 2 * (lattice a ∩ ball z r).ncard := by
   have hfin := finite_lattice_inter_ball ha z r
@@ -136,6 +140,7 @@ theorem le_ncard_lattice {a r : ℝ} (ha : 0 < a) (har : a ≤ r) (z : ℂ) :
     ← ncard_eq_toFinset_card _ hfin] at h
   exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
 
+/-- Upper bound for the number of points of the lattice in a disc. -/
 theorem ncard_lattice_le {a r : ℝ} (ha : 0 < a) (hr : 0 ≤ r) (z : ℂ) :
     a ^ 2 * (lattice a ∩ ball z r).ncard ≤ Real.pi * (r + a) ^ 2 := by
   have hfin := finite_lattice_inter_ball ha z r

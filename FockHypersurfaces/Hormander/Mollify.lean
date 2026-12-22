@@ -26,6 +26,7 @@ variable {n : ℕ}
 open TauCeti
 open scoped Convolution
 
+/-- `L²` convergence is additive. -/
 theorem TendstoL2.add {f₁ f₂ : ℕ → Cn n → ℂ} {g₁ g₂ : Cn n → ℂ}
     (h₁ : TendstoL2 f₁ g₁)
     (h₂ : TendstoL2 f₂ g₂) : TendstoL2 (fun k z ↦ f₁ k z + f₂ k z) fun z ↦ g₁ z + g₂ z := by
@@ -38,6 +39,7 @@ theorem TendstoL2.add {f₁ f₂ : ℕ → Cn n → ℂ} {g₁ g₂ : Cn n → �
   rw [he]
   exact eLpNorm_add_le one_le_two
 
+/-- `L²` convergence passes to finite sums. -/
 theorem TendstoL2.sum {ι : Type*} (s : Finset ι) {f : ι → ℕ → Cn n → ℂ} {g : ι → Cn n → ℂ}
     (h : ∀ i, TendstoL2 (f i) (g i)) :
     TendstoL2 (fun k z ↦ ∑ i ∈ s, f i k z) fun z ↦ ∑ i ∈ s, g i z := by
@@ -63,6 +65,7 @@ theorem memLp_continuous_mul {a u : Cn n → ℂ} {K : Set (Cn n)} (hK : IsCompa
   · rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hC z hz) (norm_nonneg _)
   · simp [hus z hz]
 
+/-- `L²` convergence with a common compact support is preserved by a continuous factor. -/
 theorem TendstoL2.continuous_mul {a g : Cn n → ℂ} {f : ℕ → Cn n → ℂ} {K : Set (Cn n)}
     (hK : IsCompact K) (ha : Continuous a) (hf : ∀ k, MemLp (f k) 2 volume)
     (hg : MemLp g 2 volume) (hfs : ∀ k, ∀ z ∉ K, f k z = 0) (hgs : ∀ z ∉ K, g z = 0)
@@ -91,22 +94,27 @@ def mol (k : ℕ) (f : Cn n → ℂ) : Cn n → ℂ :=
 /-- The test function `t ↦ ρₖ (x - t)`. -/
 def molTest (k : ℕ) (x t : Cn n) : ℂ := ((molBump n k).normed volume (x - t) : ℝ)
 
+/-- The test function `molTest` is smooth. -/
 theorem contDiff_molTest (k : ℕ) (x : Cn n) : ContDiff ℝ ∞ (molTest k x) :=
   ofRealCLM.contDiff.comp ((molBump n k).contDiff_normed.comp (contDiff_const.sub contDiff_id))
 
+/-- The test function `molTest` has compact support. -/
 theorem hasCompactSupport_molTest (k : ℕ) (x : Cn n) : HasCompactSupport (molTest k x) := by
   refine ((molBump n k).hasCompactSupport_normed.comp_homeomorph
     (Homeomorph.subLeft x)).comp_left ofReal_zero
 
+/-- The mollification as an integral against `molTest`. -/
 theorem mol_apply (k : ℕ) (f : Cn n → ℂ) (x : Cn n) : mol k f x = ∫ t, molTest k x t * f t := by
   rw [mol, convolution_lsmul_swap]
   simp [molTest, Complex.real_smul]
 
+/-- The mollification of a locally integrable function is smooth. -/
 theorem contDiff_mol (k : ℕ) {f : Cn n → ℂ} (hf : LocallyIntegrable f volume) :
     ContDiff ℝ ∞ (mol k f) :=
   (molBump n k).hasCompactSupport_normed.contDiff_convolution_left _
     (molBump n k).contDiff_normed hf
 
+/-- If `f` vanishes outside the ball of radius `R`, its mollifications vanish outside `R + 1`. -/
 theorem mol_eq_zero (k : ℕ) {f : Cn n → ℂ} {R : ℝ} (hf : ∀ z, R < ‖z‖ → f z = 0) {x : Cn n}
     (hx : x ∉ closedBall (0 : Cn n) (R + 1)) : mol k f x = 0 := by
   rw [mol_apply]
@@ -124,16 +132,19 @@ theorem mol_eq_zero (k : ℕ) {f : Cn n → ℂ} {R : ℝ} (hf : ∀ z, R < ‖z
     linarith [not_lt.1 ht]
   simp [molTest, Function.notMem_support.1 h2]
 
+/-- The mollification of a compactly supported `L²` function is in `L²`. -/
 theorem memLp_mol (k : ℕ) {f : Cn n → ℂ} (hf : MemLp f 2 volume) (hc : HasCompactSupport f) :
     MemLp (mol k f) 2 volume :=
   (contDiff_mol k (hf.locallyIntegrable one_le_two)).continuous.memLp_of_hasCompactSupport
     ((molBump n k).hasCompactSupport_normed.convolution _ hc)
 
+/-- The mollifications of an `L²` function converge to it in `L²`. -/
 theorem tendstoL2_mol {f : Cn n → ℂ} (hf : MemLp f 2 volume) :
     TendstoL2 (fun k ↦ mol k f) f :=
   tendsto_eLpNorm_normed_convolution_sub (p := 2) ENNReal.ofNat_ne_top
     (phi := molBump n) tendsto_one_div_add_atTop_nhds_zero_nat hf
 
+/-- The derivative of the mollification, with the derivative on the test function. -/
 theorem fderiv_mol (k : ℕ) {f : Cn n → ℂ} (hf : LocallyIntegrable f volume) (x w : Cn n) :
     fderiv ℝ (mol k f) x w = -∫ t, fderiv ℝ (molTest k x) t w * f t := by
   set ρ := (molBump n k).normed volume with hρ
@@ -154,6 +165,7 @@ theorem fderiv_mol (k : ℕ) {f : Cn n → ℂ} (hf : LocallyIntegrable f volume
       ((hasFDerivAt_id t).const_sub x))
   simp [hd.fderiv, Complex.real_smul]
 
+/-- Integrability of the integrand in `fderiv_mol`. -/
 theorem integrable_fderiv_molTest_mul (k : ℕ) {f : Cn n → ℂ} (hf : LocallyIntegrable f volume)
     (x w : Cn n) : Integrable fun t ↦ fderiv ℝ (molTest k x) t w * f t := by
   have h := contDiff_molTest (n := n) k x
@@ -161,6 +173,7 @@ theorem integrable_fderiv_molTest_mul (k : ℕ) {f : Cn n → ℂ} (hf : Locally
     ((h.continuous_fderiv (by simp)).clm_apply continuous_const)
     ((hasCompactSupport_molTest k x).fderiv_apply ℝ w)
 
+/-- `∂` of the mollification, with the derivative on the test function. -/
 theorem wirtingerDeriv_mol (k : ℕ) {f : Cn n → ℂ} (hf : LocallyIntegrable f volume)
     (x w : Cn n) :
     wirtingerDeriv (mol k f) x w = -∫ t, wirtingerDeriv (molTest k x) t w * f t := by
@@ -174,6 +187,7 @@ theorem wirtingerDeriv_mol (k : ℕ) {f : Cn n → ℂ} (hf : LocallyIntegrable 
     fderiv_mol k hf, fderiv_mol k hf, smul_eq_mul, smul_eq_mul]
   ring
 
+/-- `∂̄` of the mollification, with the derivative on the test function. -/
 theorem conjWirtingerDeriv_mol (k : ℕ) {f : Cn n → ℂ} (hf : LocallyIntegrable f volume)
     (x w : Cn n) :
     conjWirtingerDeriv (mol k f) x w = -∫ t, conjWirtingerDeriv (molTest k x) t w * f t := by
@@ -187,14 +201,12 @@ theorem conjWirtingerDeriv_mol (k : ℕ) {f : Cn n → ℂ} (hf : LocallyIntegra
     fderiv_mol k hf, fderiv_mol k hf, smul_eq_mul, smul_eq_mul]
   ring
 
+/-- The derivative `∂_w φ` of a smooth real function is continuous. -/
 theorem continuous_wirtingerDeriv_ofReal {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) (w : Cn n) :
-    Continuous fun z ↦ wirtingerDeriv (fun x ↦ (φ x : ℂ)) z w := by
-  have h : Continuous (fderiv ℝ fun x ↦ (φ x : ℂ)) :=
-    (ofRealCLM.contDiff.comp hφ).continuous_fderiv (by simp)
-  simp only [wirtingerDeriv_apply]
-  exact ((h.clm_apply continuous_const).sub
-    ((h.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
+    Continuous fun z ↦ wirtingerDeriv (fun x ↦ (φ x : ℂ)) z w :=
+  (contDiff_infty.1 (ofRealCLM.contDiff.comp hφ) 1).continuous_wirtingerDeriv_apply w
 
+/-- A compactly supported `L²` function is square integrable for any continuous weight. -/
 theorem integrable_sq_mul_weight {u : Cn n → ℂ} {K : Set (Cn n)} (hK : IsCompact K)
     {w : Cn n → ℝ} (hw : Continuous w) (hw0 : ∀ z, 0 ≤ w z) (hu : MemLp u 2 volume)
     (hus : ∀ z ∉ K, u z = 0) : Integrable fun z ↦ ‖u z‖ ^ 2 * w z := by
@@ -206,6 +218,7 @@ theorem integrable_sq_mul_weight {u : Cn n → ℂ} {K : Set (Cn n)} (hK : IsCom
   rw [norm_mul, mul_pow, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
     Real.sq_sqrt (hw0 z), mul_comm]
 
+/-- Weighted norms of finite families converge along `L²` convergent sequences. -/
 theorem tendsto_integral_sum_sq_weight {ι : Type*} [Fintype ι] {u : ι → ℕ → Cn n → ℂ}
     {g : ι → Cn n → ℂ} {K : Set (Cn n)} (hK : IsCompact K) {w : Cn n → ℝ} (hw : Continuous w)
     (hw0 : ∀ z, 0 ≤ w z) (hu : ∀ i k, MemLp (u i k) 2 volume) (hg : ∀ i, MemLp (g i) 2 volume)
@@ -232,17 +245,10 @@ theorem dbarAdj_mol (k : ℕ) {φ : Cn n → ℝ} {β : Fin n → Cn n → ℂ} 
         ∑ j, wirtingerDeriv (fun x ↦ (φ x : ℂ)) z (cbasis j) * mol k (β j) z := by
   have hint : ∀ j, Integrable fun t ↦ wirtingerDeriv (molTest k z) t (cbasis j) * β j t := by
     intro j
-    have h := (contDiff_molTest (n := n) k z).continuous_fderiv (by simp)
-    have hcont : Continuous fun t ↦ wirtingerDeriv (molTest k z) t (cbasis j) := by
-      simp only [wirtingerDeriv_apply]
-      exact ((h.clm_apply continuous_const).sub
-        ((h.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹
-    have hcs : HasCompactSupport fun t ↦ wirtingerDeriv (molTest k z) t (cbasis j) := by
-      refine HasCompactSupport.of_support_subset_isCompact (hasCompactSupport_molTest k z).isCompact
-        fun t ht ↦ ?_
-      by_contra h
-      exact ht (by simp [wirtingerDeriv_apply, fderiv_of_notMem_tsupport ℝ h])
-    simpa only [smul_eq_mul] using (hβ j).integrable_smul_left_of_hasCompactSupport hcont hcs
+    have h := contDiff_infty.1 (contDiff_molTest (n := n) k z) 1
+    simpa only [smul_eq_mul] using (hβ j).integrable_smul_left_of_hasCompactSupport
+      (h.continuous_wirtingerDeriv_apply (cbasis j))
+      (hasCompactSupport_wirtingerDeriv_apply (hasCompactSupport_molTest k z) _)
   have hsum : mol k (fun y ↦ b y - ∑ j, wirtingerDeriv (fun x ↦ (φ x : ℂ)) y (cbasis j) *
       β j y) z = -∑ j, wirtingerDeriv (mol k (β j)) z (cbasis j) := by
     simp only [wirtingerDeriv_mol k (hβ _), Finset.sum_neg_distrib, neg_neg]
@@ -274,6 +280,22 @@ theorem conjWirtingerDeriv_mol_sub (k : ℕ) {β : Fin n → Cn n → ℂ} {θ :
   simp only [conjWirtingerDeriv_mol k (hβ _)]
   linear_combination -h
 
+/-- A ball containing the supports of the data of `estimate_of_compactSupport`. -/
+private theorem exists_radius {β : Fin n → Cn n → ℂ} {b : Cn n → ℂ}
+    {θ : Fin n → Fin n → Cn n → ℂ} (hβc : ∀ j, HasCompactSupport (β j))
+    (hbc : HasCompactSupport b) (hθc : ∀ i j, HasCompactSupport (θ i j)) :
+    ∃ R : ℝ, ∀ z : Cn n, R < ‖z‖ → (∀ j, β j z = 0) ∧ b z = 0 ∧ ∀ i j, θ i j z = 0 := by
+  have hK : IsCompact ((⋃ j, tsupport (β j)) ∪ tsupport b ∪ ⋃ i, ⋃ j, tsupport (θ i j)) :=
+    ((isCompact_iUnion fun j ↦ hβc j).union hbc).union
+      (isCompact_iUnion fun i ↦ isCompact_iUnion fun j ↦ hθc i j)
+  obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
+  refine ⟨R, fun z hz ↦ ?_⟩
+  have h : z ∉ (⋃ j, tsupport (β j)) ∪ tsupport b ∪ ⋃ i, ⋃ j, tsupport (θ i j) :=
+    fun h ↦ (hR z h).not_gt hz
+  simp only [mem_union, mem_iUnion, not_or, not_exists] at h
+  exact ⟨fun j ↦ image_eq_zero_of_notMem_tsupport (h.1.1 j),
+    image_eq_zero_of_notMem_tsupport h.1.2, fun i j ↦ image_eq_zero_of_notMem_tsupport (h.2 i j)⟩
+
 /-- The basic estimate for a compactly supported `L²` form `β` with `δβ = b` and
 `∂̄ᵢβⱼ - ∂̄ⱼβᵢ = θᵢⱼ` in the sense of distributions, `b` and `θ` being in `L²`. -/
 theorem estimate_of_compactSupport {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ φ) {c : ℝ}
@@ -290,19 +312,7 @@ theorem estimate_of_compactSupport {φ : Cn n → ℝ} (hφ : ContDiff ℝ ∞ �
     c * ∫ z, (∑ j, ‖β j z‖ ^ 2) * Real.exp (-φ z) ≤
       (∫ z, ‖b z‖ ^ 2 * Real.exp (-φ z)) +
         (∫ z, (∑ i, ∑ j, ‖θ i j z‖ ^ 2) * Real.exp (-φ z)) / 2 := by
-  obtain ⟨R, hR⟩ : ∃ R : ℝ, ∀ z : Cn n, R < ‖z‖ →
-      (∀ j, β j z = 0) ∧ b z = 0 ∧ ∀ i j, θ i j z = 0 := by
-    have hK : IsCompact ((⋃ j, tsupport (β j)) ∪ tsupport b ∪ ⋃ i, ⋃ j, tsupport (θ i j)) :=
-      ((isCompact_iUnion fun j ↦ hβc j).union hbc).union
-        (isCompact_iUnion fun i ↦ isCompact_iUnion fun j ↦ hθc i j)
-    obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
-    refine ⟨R, fun z hz ↦ ?_⟩
-    have h : z ∉ (⋃ j, tsupport (β j)) ∪ tsupport b ∪ ⋃ i, ⋃ j, tsupport (θ i j) :=
-      fun h ↦ (hR z h).not_gt hz
-    simp only [mem_union, mem_iUnion, not_or, not_exists] at h
-    exact ⟨fun j ↦ image_eq_zero_of_notMem_tsupport (h.1.1 j),
-      image_eq_zero_of_notMem_tsupport h.1.2,
-      fun i j ↦ image_eq_zero_of_notMem_tsupport (h.2 i j)⟩
+  obtain ⟨R, hR⟩ := exists_radius hβc hbc hθc
   set K : Set (Cn n) := closedBall 0 (R + 1) with hKdef
   have hK : IsCompact K := isCompact_closedBall _ _
   have hout : ∀ z ∉ K, R < ‖z‖ := fun z hz ↦ by

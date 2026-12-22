@@ -19,3 +19,4 @@ For `n = 0` pass `max M 0` to `weighted_submean`.
 * `exists_extension` factors through `HasPointwiseExtension`, with one lemma for `p = ∞` and one for `p < ∞`.
   `J` (`decayIntegral`) is continuous because `J z ≤ e^{κ'‖z - ζ‖} J ζ`; Tonelli uses that the area measure is locally finite
   (`area_ball_le`). The module also imports `Norms`.
+* The pointwise inequality inside `setIntegral_sub_mul_le` is `sq_norm_sub_mul_exp_le`. Integrability of exponential and Gaussian kernels is `integrable_exp_neg_mul_norm` (Tau Ceti's lemma) and `integrable_exp_neg_mul_norm_sq` (Mathlib's Gaussian).

@@ -15,3 +15,12 @@ functional on `ℂⁿ`; prove by Riesz or Cauchy–Schwarz in both directions). 
    `v - u₀ = h` a.e. with `h` entire (M03(2)). `u = u₀ + h` is smooth, `∂̄u = g`, `u = v` a.e.
 Notes. (i) In 2 the weak equation is given with the weight; apply it to `w e^{φ}` (again a complex test function) and conjugate: `-∑∂ⱼβⱼ + ∑φⱼβⱼ = b` in the sense of distributions. This unweighted form is what is mollified.
 (ii) `ρ_ε ⋆ f → f` in `L²`: `tendsto_eLpNorm_normed_convolution_sub` (Tau Ceti, `MeasureTheory/Function/Lp/ApproximateIdentity/Basic`). (iii) Split the work into files `Hormander/*.lean`: the weighted space and `N`; the claim 2; duality; regularity.
+
+## Implementation notes
+* Files: `Hormander/Weighted` (the measure `e^{-φ} dV`), `Hormander/Mollify` (compactly supported weak forms),
+  `Hormander/Estimate` (cut-off, claim 2), `Hormander/Duality` (items 3 and 4), `Hormander.lean` (item 5).
+* The weighted space is `volume.withDensity` (`wMeas`). `N` is defined as an orthogonal complement (`closedForms`), so it is closed by construction.
+* Claim 2 is `weak_estimate`. The three limits `R → ∞` are `tendsto_integral_cutoff_sq`, `…_adjoint`, `…_curl`, and the cut-offs are
+  `exists_cutoff_seq`, with `χₖ = 1` on `B(0, k + 1)` and derivatives `O(1/(k+1))`.
+* Item 2 mollifies the unweighted equation (`weak_dbarAdj_unweighted`), so there is no commutator estimate.
+* Item 4 extends the functional by Hahn–Banach and uses Riesz (`exists_inner_eq_of_bound`, copied from the project MR1655834).
