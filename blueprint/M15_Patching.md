@@ -11,3 +11,10 @@ Depends on: M14, M13, M03, M09. `n = 0` or `W = ∅`: `F = 0`, `g = 0`. Let `ρ,
 4. **Bound.** `η = ρ/64`. If `dist(z,W) ≥ η`: `le_norm` gives `e^{L z} ≤ C₀|T z|`, so `|g z|e^{L z - φ z} ≤ C₀|∂̄F z|e^{-φ z} ≤ C B z`. If `dist(z,W) < η`: by `infDist_lt_iff` there is `w ∈ W` with `ν = z - w ∈ N_w`, `‖ν‖ < η`. `N_w` is a complex line; take a unit `e ∈ N_w`, `v = 4ηe`, `z_t = z + t v`. For `|t| ≤ 1`, `z_t ∈ B(w,ρ/8)`
    (`5η < ρ/8`). For `|t| = 1`: `z_t - w = ν + t v ∈ N_w` has norm in `[3η, 5η]`, `5η < ε`, so by `norm_lt_dist_of_normal` every point of `W` is at distance `≥ 3η` from `z_t`. So `|q_{ij}(z_t)|e^{(L-φ)(z_t)} ≤ C₀|F_i - F_j|e^{-φ}(z_t) ≤ 2C₀C_eB'`, where the bound of `F_i, F_j` is by `B_i, B_j ≤ B z`
    (`|z - w_i| < 1`). `levi(φ - L) ≤ M‖v‖²`, so `weighted_le_of_circle` on the ball `B(w,ρ/8)` with weight `φ - L`: `|q_{ij}(z)|e^{(L-φ)(z)} ≤ e^{16Mη²}2C₀C_eB z`. Sum over the at most `N` indices `i`, with `‖∂̄φ_i‖ ≤ C`. (`C₀` may be replaced by `max(C₀,0)`.)
+
+## Implementation notes
+* `Patching/Cover.lean` has the net, the counting bound and the partition of unity; `Patching.lean` collects the data in `PatchData`.
+* `N_t` is used as `∃ a` in the net with `dist ≤ t`, not through `infDist`, so `n = 0` and `W = ∅` need no separate case.
+* The partition is produced with its sum property for every finite set of centres containing the relevant ones; no `finsum`.
+* The global `g` is `T⁻¹∂̄F` off `W` and its limit from the complement on `W` (`exists_eq_smul_of_local`).
+* `η = ρ/64` and `v` has norm `ρ/16 = 4η`, as above.

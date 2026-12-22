@@ -6,3 +6,6 @@ Let `H` be the gauge of `φ` on `B(w,1)` (`exists_gauge`, constant `C₀`). Put 
 * Holomorphic: near `π(z₀) ∈ W`, `f` is the restriction to `W` of an analytic `F₀`, and `π(z) ∈ W`, so `f∘π = F₀∘π` near `z₀`.
 * `F = f` on `W ∩ B(w,ρ)`.
 * `|F(z)|e^{-φ(z)} = |f(πz)| e^{Re H(z) - φ(z)} e^{-Re H(πz)} ≤ |f(πz)|e^{-φ(πz)} e^{2C₀} ≤ e^{2C₀}B`. (`B ≥ 0` since `w` itself is an admissible `w'`.)
+
+## Implementation notes
+As above, with `C = e^{2C₀}` and `ρ = min(ε/16, 1/4)/2`; the chart case is the private lemma `exists_local_extension_chart`.
