@@ -9,3 +9,11 @@ Depends on: M11, M09. `n = 0` trivial; `n = m+1`. `u = log|T|`.
 3. **singularity_bounds**. `K = ∫k`. The first inequality is M02(4). For the second let `u₁ = avg k' u/K'`, `k'` a cut-off of `(η/8, η/4)`. By 2 and M11(7), `0 ≤ levi u₁ ≤ C₁‖v‖²`. `u₂ = avg k u/K`. By Fubini `avg k' u₂/K' = avg k u₁/K`, and by M01(9) for `C₁‖x-z‖² - u₁`: `avg k u₁/K ≤ u₁ + C₁r₂²`. So
    `∫k'(ζ)(u₂ - u)(x+ζ)dζ ≤ C₁r₂²K'` for every `x`, and `u₂ - u ≥ 0` a.e. (first inequality). Let `dist(z,W) ≥ η`. On `B(z,η)`, `u` is smooth with `levi u = 0`, so `u₂ - u` is smooth with `levi ≥ 0` there, and M01(9) with the kernel `k'` gives `(u₂ - u)(z)K' ≤ ∫k'(ζ)(u₂-u)(z+ζ)dζ ≤ C₁r₂²K'`. So `C = C₁r₂²K`. If `W = ∅` the same proof works.
    (`T z ≠ 0` gives `T ≢ 0`; `log 0 = 0` is irrelevant as `z ∉ W`.)
+
+
+## Implementation notes
+* Small balls: the Levi form of the fixed cut-off is bounded by `B‖v‖²`; no scaling is used.
+* `singularity_bounds`: the sub-mean value inequality for `avg k u - K u` is applied on
+  `B(z, η/4)`, where `u = log |T|` is smooth; `u₂ - u ≥ 0` a.e. is not needed.
+* Instance search for derivatives on `WithLp 2 (Cn m × ℂ)` and for `fderiv (fderiv χ)` on
+  `Cn n` times out; these steps are done in lemmas stated for general spaces.

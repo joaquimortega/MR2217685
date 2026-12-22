@@ -9,3 +9,10 @@ Depends on: M12. `V(r) = vol B(0,r)`.
    `levi(avg k log|T|) ≥ leviMass(log|T|) z r v ≥ (1+c)leviMass φ z r v ≥ leviMass φ + c m V(r)‖v‖² ≥ levi(avg k φ) - (c m/4)V(r)‖v‖² + c m V(r)‖v‖²` (M11 (8), (6), (10)); divide by `K ≤ 2V(r)`: `c' = 3cm/8`.
    (`leviMass(log|T|)` is finite by `leviMass_log_le`; flatness is not assumed here.) `integral_le`: `levi φ' ≤ M`, so `∫φ'(z+ζ)dμ ≤ φ' z + M r₂²` (M01(9) for `M‖x-z‖² - φ'`). `IsWeight m M φ'`: M11(4) and M01(7). `circled`: `k` circled and `ζ ↦ aζ` is measure preserving.
 `n = 0` in 1: `φ' = φ`, `L = log|T 0|`, `c' = 1`, `C = 1`.
+
+
+## Implementation notes
+* No case `n = 0` is needed: `IsDefining T` gives `T ≠ 0` somewhere and the averages work in all
+  dimensions. `M` is replaced by `max M 0` (no sign of `M` is known when `n = 0`).
+* In `exists_isDominating` one takes `C = C₁ = max M 0 * r₂²`, from `|φ` averaged `- φ| ≤ C₁`;
+  no sub-mean value inequality is needed for `integral_le`.

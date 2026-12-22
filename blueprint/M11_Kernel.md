@@ -11,3 +11,7 @@ Depends on: M02. `K = ∫k`. `V(r) = vol B(0,r)`.
 8. **leviMass_log_le**: for admissible `χ` on `B(z,r₁)`, `χ' = k(·-z) - χ ≥ 0` is a test function, so `∫ log|T| levi χ' ≥ 0` (M02(2)).
 9. **leviMass_le_add**: let `χ` be admissible on `B(z,r₂)`, `r₃ > r₂`, `k₂` a cut-off for `(r₂,r₃)`. `χ ≤ k₂(·-z)` and `k ≤ k₂`, so by `IsWeight` `∫φ levi χ ≤ ∫φ levi k₂(·-z) = levi (avg k φ) z v + ∫φ levi (k₂-k)(·-z) ≤ levi (avg k φ) z v + M‖v‖²(V(r₃) - V(r₁))`; let `r₃ → r₂`.
 10. **levi_avg_le_add**: for `r₀ < r₁` and a cut-off `k₀` of `(r₀,r₁)`: `levi (avg k φ) = ∫φ levi k₀(·-z) + ∫φ levi (k - k₀)(·-z) ≤ leviMass φ z r₁ v + M‖v‖²(V(r₂) - V(r₀))`; let `r₀ → r₁` (`leviMass` is finite by 6).
+
+
+## Implementation notes
+* The approximation in item 5 is used with a uniform error on a ball; no limit is taken.
