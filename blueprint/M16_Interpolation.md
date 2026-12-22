@@ -12,3 +12,10 @@ Depends on: M15, M06, M10, Montel.
 3. **theorem1.** `limsup < 1` gives `b < 1` and `r > 0` with `density φ T z r ≤ b` for all `z`. For `v ≠ 0`, `leviMass φ z r v ∈ (0,∞)` (M11(6)), so `leviMass(log|T|) ≤ b·leviMass φ`; for `v = 0` both are `0`. `c = 1 - b`. Apply 2; `MemFock`: the norm is `≤ C·traceNorm < ∞`.
 For `n = 0` pass `max M 0` to `weighted_submean`.
 `n = 0` or `W = ∅` in 1: `F = 0`. `theorem1` is already derived from `exists_extension` in the scaffold.
+
+## Implementation notes
+* `exists_extension_pointwise` needs no separate case `n = 0` or `W = ∅`. The approximate solutions are built in
+  `exists_approx_extension`, from `two_mul_le_levi_weight`, `setIntegral_sub_mul_le` and `sq_weighted_mul_integral_le`.
+* `exists_extension` factors through `HasPointwiseExtension`, with one lemma for `p = ∞` and one for `p < ∞`.
+  `J` (`decayIntegral`) is continuous because `J z ≤ e^{κ'‖z - ζ‖} J ζ`; Tonelli uses that the area measure is locally finite
+  (`area_ball_le`). The module also imports `Norms`.

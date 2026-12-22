@@ -10,3 +10,8 @@ Depends on: M17, M10.
 2. **exists_sampling_constant.** `exists_isDominating`, 1 for `φ'` and `T`, and `|φ'-φ| ≤ C₁`: all norms change by factors `e^{±C₁}`; `MemFock φ p = MemFock φ' p`.
 3. **theorem2.** `liminf > 1` gives `b > 1` and `r > 0` with `density φ T z r > b` for all `z`; by definition of the supremum there is `v ≠ 0` with `leviMass(log|T|)/leviMass φ > b`, and `leviMass φ ∈ (0,∞)`. If `b = ∞` replace it by `2`. `1 + c = b`.
 `theorem2` is already derived from `exists_sampling_constant` in the scaffold. Use M10b for the norms and for the pointwise bounds.
+
+## Implementation notes
+* `∫‖z + ζ‖² dμ = ‖z‖² + ∫‖ζ‖² dμ` is proved with `ζ ↦ -ζ` and the parallelogram law.
+* The added weight is written `(c/2)‖z - 0‖²`, the form of `IsWeight.add_mul_norm_sub_sq`.
+* The module also imports `Area` and `Norms`.

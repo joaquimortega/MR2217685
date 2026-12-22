@@ -12,3 +12,10 @@ Depends on: M16. Replaces Lemmas 6.3–6.7 of the paper.
    By 1, `S/4 ≤ 2S e^{C-(c/2)(R-ρ)²}`, a contradiction. `K = 1/η₀`. (`c ≤ 0`: no `IsDominating`; `hc` is a hypothesis.)
 Library: `AnalyticOnNhd.log_norm_le_circleAverage_log_norm` (`TauCeti/Analysis/Complex/JensenFormula`; check that it is prebuilt); `P_τ` is `C²` by `ContDiff.parametric_integral` with the compact set `closedBall 0 ρ`, `μ.restrict (closedBall 0 ρ) = μ`.
 `0 ≤ ρ` follows from `ae_mem` and `isProbabilityMeasure`. For `φ + N‖z - z₀‖²` use `IsWeight.add_mul_norm_sub_sq`.
+
+## Implementation notes
+* The Levi form of `P_τ` is computed by differentiating twice under the integral sign; `C²` is `ContDiff.parametric_integral`.
+* On a.e. circle, `T` does not vanish by `ae_ne_zero`, circledness and Fubini, and `T G` does not vanish because its zeros
+  on a complex line through `z₀` are discrete.
+* The constant is `N = |m| + 2C_W/V + 1`. The bound on the sphere is `integral_log_add_le`, and the extension of `F|_W` is
+  `exists_small_extension`.
