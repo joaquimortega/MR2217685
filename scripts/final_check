@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Everything that must hold before a push: full build, axioms, frozen statements, comparator.
+cd "$(dirname "$0")/.." || exit 1
+scripts/lbuild FockHypersurfaces FHChallenge FHSolution 2>&1 | grep -E "warning|error|Build" | sort | uniq -c | sort -rn | head -20
+f=$(mktemp --suffix=.lean); echo "import FockHypersurfaces" >"$f"
+python3 -c "import json;[print('#print axioms',n) for n in json.load(open('comparator/config.json'))['theorem_names']]" >>"$f"
+scripts/llean "$f" | sed -E "s/.*depends on axioms: //" | sort | uniq -c; rm -f "$f"
+python3 scripts/check_statements.py scaffold-reviewed . | grep -c CHANGED
+scripts/run_comparator

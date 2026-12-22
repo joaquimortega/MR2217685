@@ -119,6 +119,7 @@ end
 
 section
 variable {n : ℕ}
+variable {T f : Cn n → ℂ}
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
 
 /-- **Proposition 3.1.** For `δ ≤ ε` the neighbourhood `N_δ(W)` is, as a set, the disjoint union of
@@ -132,6 +133,7 @@ end
 
 section
 variable {n : ℕ}
+variable {T f : Cn n → ℂ}
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
 
 /-- **Proposition 3.2 (A).** In coordinates `(x, y)` centred at `w ∈ W`, with `x` in the tangent
