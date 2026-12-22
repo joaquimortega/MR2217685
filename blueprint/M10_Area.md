@@ -10,3 +10,10 @@ Real dimension of `ℂᵐ` is `2m`, and `μH[2m]` on `ℂᵐ` is a positive fini
    `(|f(w)|e^{-φ(w)})^p ∫k ≤ e^{2pM⁺ρ²}∫_{B(0,ρ)} (|f∘Γ|e^{-ψ})^p dx`; then 3, and `√2ρ < 1`. For `m = 0` everything is evaluation at a point.
 5. **lintegral_area_le** (Cor. 6.2): `weighted_submean` in `ℂⁿ` for `F` at `z ∈ W`: `(|F z|e^{-φ z})^p ≤ C∫_{B(z,1)}(|F|e^{-φ})^p`. Integrate with respect to `area T`; Tonelli (`area T` is s-finite by 2), and `area T (B(x,1)) ≤ C`.
 Details. `volume_eq_smul_hausdorffMeasure` of Tau Ceti is for `EuclideanSpace ℝ (Fin k)`: transport by an isometry `Cn m ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (2*m))`, or use uniqueness of Haar measure. `f` is `ContinuousOn` the closed set `W`, so `ContinuousOn.aemeasurable` applies to the restricted measure.
+
+## Implementation notes
+* No maximal separated set: `closedBall 0 R` is covered by finitely many balls of radius `ρ/2`, translated to `z`; each translate that meets `W` lies in a ball `B(w,ρ)`, `w ∈ W`.
+* The graph map is used with the Lipschitz constant `2` instead of `√2` (still `2ρ < 1`), so the Levi bound is `4 max(M,0)`.
+* `μH[2m]` on `ℂᵐ` is compared with `volume` by uniqueness of Haar measure; Tau Ceti's Euclidean statement is not needed.
+* The sub-mean value inequality over a ball in `[0,∞]` is one lemma (`ofReal_le_lintegral_ball`), used for (8) and Corollary 6.2.
+
