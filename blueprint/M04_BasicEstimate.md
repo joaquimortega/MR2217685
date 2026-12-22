@@ -9,3 +9,7 @@ Depends on: M01, M03. `∂ⱼ, ∂̄ⱼ` are `wirtingerDeriv`, `conjWirtingerDer
 5. `∑_{j,k} φ_{jk̄}αⱼᾱₖ = levi φ z α(z) ≥ c∑|αⱼ|²`. (Levi form in coordinates: `leviForm` of Tau Ceti and `Finset.sum` expansion of `α = ∑ αⱼeⱼ`.)
 6. Drop `∑|∂̄ₖαⱼ|² ≥ 0`: **basic_estimate**. All integrands are continuous with compact support.
 Library: `conjWirtingerDeriv_wirtingerDeriv_eq_leviForm` (in the file) gives `∂̄ₖ∂ⱼφ = leviForm φ z eₖ eⱼ`; `leviForm` is antilinear in the *first* variable. The index order in 5 matters.
+
+## Implementation notes
+Item 3 is done termwise (`integral_delta_mul_conj_delta`), and item 4 pointwise on the real part after summation (`le_re_sum`), so no reality argument for the double sum is needed.
+`levi_eq_re_leviForm` (M01) is used for item 5.

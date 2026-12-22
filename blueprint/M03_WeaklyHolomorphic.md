@@ -6,3 +6,7 @@ Depends on: Defs, `TauCeti…Wirtinger.WholeSpace` (`conjWirtingerDeriv`, `exist
    `z + e^{iθ}ζ` the mean of `h` is `h z`, and `ρ_δ` is circled (Fubini as in M01(9)). Hence `u_ε = ρ_δ ⋆ u_ε = ρ_ε ⋆ u_δ = u_δ` for all `ε, δ`. So `u_ε = H` is independent of `ε`, and `u_ε → u` a.e. (or in `L¹_loc`:
    `ae_convolution_tendsto_right_of_locallyIntegrable` is for `ContDiffBump`, so use `L¹_loc` convergence or the Lebesgue differentiation lemma it rests on). Alternative: real and imaginary parts are weakly harmonic; use Tau Ceti's harmonic Weyl lemma, then `∂̄` of the smooth representative is `0`.
 3. **norm_sq_antilinear, contDiff_antilinear, isClosedForm_dbar** (proved in the scaffold): the interface for M05, M06, M07, M15, which all have to produce a smooth closed `g : Cn n → (Cn n →L⋆[ℂ] ℂ)`.
+
+## Implementation notes
+Weyl's lemma does not use mollifiers here: `∫ u ∂̄χ = 0` gives that `u` is weakly harmonic (`Δφ = 2 ∑ⱼ ∂̄ⱼ(2∂ⱼφ)`), so the harmonic Weyl lemma of Tau Ceti
+(`WeaklyHarmonicOn.exists_harmonicOnNhd_ae_eq`) gives a `C²` representative `H`; integration by parts gives `∫ (∂̄H) χ = 0`, hence `∂̄H = 0`. The cut-offs of M01 are not needed.
