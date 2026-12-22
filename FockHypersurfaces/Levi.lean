@@ -92,6 +92,26 @@ structure IsCircledKernel (R : ℝ) (k : Cn n → ℝ) : Prop where
   tsupport_subset : tsupport k ⊆ ball 0 R
   circled : ∀ c : ℂ, ‖c‖ = 1 → ∀ ζ, k (c • ζ) = k ζ
 
+/-- A smooth circled cut-off function: `k = 1` on `B(0, r₁)`, `0 ≤ k ≤ 1`, supported in
+`B(0, r₂)`. -/
+structure IsCutoff (r₁ r₂ : ℝ) (k : Cn n → ℝ) : Prop where
+  isTest : IsTest (ball 0 r₂) k
+  mem_Icc : ∀ ζ, k ζ ∈ Icc (0 : ℝ) 1
+  eq_one : ∀ ζ ∈ closedBall (0 : Cn n) r₁, k ζ = 1
+  circled : ∀ c : ℂ, ‖c‖ = 1 → ∀ ζ, k (c • ζ) = k ζ
+
+theorem exists_isCutoff (n : ℕ) {r₁ r₂ : ℝ} (h₁ : 0 < r₁) (h₂ : r₁ < r₂) :
+    ∃ k : Cn n → ℝ, IsCutoff r₁ r₂ k := by
+  sorry
+
+theorem IsCutoff.isCircledKernel {r₁ r₂ : ℝ} {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) :
+    IsCircledKernel r₂ k := by
+  sorry
+
+theorem IsCutoff.integral_pos {r₁ r₂ : ℝ} (h₁ : 0 < r₁) {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) :
+    0 < ∫ ζ, k ζ := by
+  sorry
+
 /-- Sub-mean value inequality for circled averages of plurisubharmonic functions. -/
 theorem mul_integral_le_of_levi_nonneg {R : ℝ} {k : Cn n → ℝ} (hk : IsCircledKernel R k)
     {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffOn ℝ 2 u (ball z R))

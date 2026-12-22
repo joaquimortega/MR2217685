@@ -22,3 +22,5 @@ Paper: used silently.
    `(|F z|²+δ²)^{p/2} e^{-pφ z} ∫k ≤ ∫ k ζ (|F(z+ζ)|²+δ²)^{p/2} e^{-pφ(z+ζ)} e^{pM‖ζ‖²} dζ`, and `e^{pM‖ζ‖²} ≤ e^{pMR²}` on the support. Let `δ → 0` (dominated convergence; the integrands are bounded on
    the compact support uniformly for `δ ≤ 1`).
 11. **weighted_le_of_circle**: same function with `p = 1` and `x - z = t v`, so (8) gives the mean over the circle, `‖x - z‖² = ‖v‖²` there; let `δ → 0`. If `M < 0` the inequality is still what the proof gives.
+12. **Cut-offs.** Mathlib's `ContDiffBump` on a general space is built from an arbitrary choice and cannot be shown to be circled. **exists_isCutoff**: with `r' = (r₁+r₂)/2` take
+   `k ζ = Real.smoothTransition ((r'² - ‖ζ‖²)/(r'² - r₁²))`: smooth, a function of `‖ζ‖`, `= 1` for `‖ζ‖ ≤ r₁`, `= 0` for `‖ζ‖ ≥ r'`. **isCircledKernel**: direct. **integral_pos**: `k ≥ 1_{B(0,r₁)}`. Use these kernels wherever a radial bump is needed (M02, M03, M10).

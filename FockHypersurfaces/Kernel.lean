@@ -26,26 +26,6 @@ variable {n : ℕ}
 def avg (k u : Cn n → ℝ) (z : Cn n) : ℝ :=
   ∫ ζ, k ζ * u (z + ζ)
 
-/-- A smooth circled cut-off function: `k = 1` on `B(0, r₁)`, `0 ≤ k ≤ 1`, supported in
-`B(0, r₂)`. -/
-structure IsCutoff (r₁ r₂ : ℝ) (k : Cn n → ℝ) : Prop where
-  isTest : IsTest (ball 0 r₂) k
-  mem_Icc : ∀ ζ, k ζ ∈ Icc (0 : ℝ) 1
-  eq_one : ∀ ζ ∈ closedBall (0 : Cn n) r₁, k ζ = 1
-  circled : ∀ c : ℂ, ‖c‖ = 1 → ∀ ζ, k (c • ζ) = k ζ
-
-theorem exists_isCutoff (n : ℕ) {r₁ r₂ : ℝ} (h₁ : 0 < r₁) (h₂ : r₁ < r₂) :
-    ∃ k : Cn n → ℝ, IsCutoff r₁ r₂ k := by
-  sorry
-
-theorem IsCutoff.isCircledKernel {r₁ r₂ : ℝ} {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) :
-    IsCircledKernel r₂ k := by
-  sorry
-
-theorem IsCutoff.integral_pos {r₁ r₂ : ℝ} (h₁ : 0 < r₁) {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) :
-    0 < ∫ ζ, k ζ := by
-  sorry
-
 theorem contDiff_avg {k u : Cn n → ℝ} (hk : IsTest univ k) (hu : LocallyIntegrable u) :
     ContDiff ℝ ∞ (avg k u) := by
   sorry
@@ -61,8 +41,8 @@ theorem IsWeight.levi_avg_mem {m M : ℝ} {φ : Cn n → ℝ} (hφ : IsWeight m 
   sorry
 
 /-- Averaging changes a weight by a bounded amount. -/
-theorem IsWeight.abs_avg_sub_le {m M : ℝ} {φ : Cn n → ℝ} (hφ : IsWeight m M φ) {r₁ r₂ : ℝ}
-    {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) (z : Cn n) :
+theorem IsWeight.abs_avg_sub_le {m M : ℝ} {φ : Cn n → ℝ} (hφ : IsWeight m M φ) (hM : 0 ≤ M)
+    {r₁ r₂ : ℝ} {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) (z : Cn n) :
     |avg k φ z - φ z * ∫ ζ, k ζ| ≤ M * r₂ ^ 2 * ∫ ζ, k ζ := by
   sorry
 
@@ -85,7 +65,7 @@ theorem leviMass_log_le {T : Cn n → ℂ} (hT : Differentiable ℂ T) (h0 : ∃
   sorry
 
 theorem IsWeight.levi_avg_le_add {m M : ℝ} {φ : Cn n → ℝ} (hφ : IsWeight m M φ) {r₁ r₂ : ℝ}
-    (h₁ : 0 < r₁) (h₂ : r₁ < r₂) {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) (z v : Cn n) :
+    (h₁ : 0 < r₁) {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) (z v : Cn n) :
     levi (avg k φ) z v ≤ (leviMass φ z r₁ v).toReal +
       M * ‖v‖ ^ 2 * (volume.real (ball (0 : Cn n) r₂) - volume.real (ball (0 : Cn n) r₁)) := by
   sorry

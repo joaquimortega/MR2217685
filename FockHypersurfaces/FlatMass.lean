@@ -31,12 +31,12 @@ theorem leviMass_log_le_of_flat (n : ℕ) {ε : ℝ} (hε : 0 < ε) (r : ℝ) :
 
 /-- **Lemma 4.2 (a), (b).** The singularity `s = log |T| - (average of log |T|)` is `≤ 0`, and it is
 bounded below at distance `≥ η` from `W`, uniformly. -/
-theorem singularity_bounds (n : ℕ) {ε r₁ r₂ η : ℝ} (hε : 0 < ε) (h₁ : 0 < r₁) (h₂ : r₁ < r₂)
+theorem singularity_bounds (n : ℕ) {ε r₁ r₂ η : ℝ} (hε : 0 < ε) (h₁ : 0 < r₁)
     (hη : 0 < η) {k : Cn n → ℝ} (hk : IsCutoff r₁ r₂ k) :
     ∃ C : ℝ, ∀ T : Cn n → ℂ, IsDefining T → IsUniformlyFlat ε T → ∀ z, z ∉ zeroSet T →
       Real.log ‖T z‖ * ∫ ζ, k ζ ≤ avg k (fun x ↦ Real.log ‖T x‖) z ∧
       ((∀ w ∈ zeroSet T, η ≤ dist z w) →
-        avg k (fun x ↦ Real.log ‖T x‖) z ≤ Real.log ‖T z‖ * ∫ ζ, k ζ + C) := by
+        avg k (fun x ↦ Real.log ‖T x‖) z ≤ Real.log ‖T z‖ * (∫ ζ, k ζ) + C) := by
   sorry
 
 end FH

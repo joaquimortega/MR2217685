@@ -5,7 +5,7 @@ Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, Tau Ceti `b1f62893` (`.lake/packages/Tau
 
 ## 1. Scope
 Theorems 1 and 2 without any hypothesis taken from the literature and for all `0 < p ≤ ∞` (the paper leaves `1 ≤ p < 2` in Theorem 1
-modulo an estimate for `∂̄`); Theorems 3 and 4 with corrected constants and uniform hypotheses; Propositions 3.1, 3.2, 5.1, Lemma 4.2,
+modulo an estimate for `∂̄`); Theorems 3 and 4 with corrected constants and uniform hypotheses; Propositions 3.1 (its set-theoretic part), 3.2, 5.1, Lemma 4.2,
 inequality (8), Corollary 6.2; Hörmander's theorem on `ℂⁿ` for smooth weights, with a localised form valid for all `p`.
 Not formalised: Lemmas 6.3–6.6, 6.8, 6.9 (weak limits, Beurling's lemma; bypassed), the formula (3) with the Newton potential (bypassed), the
 Claim of p. 104 (it needs the necessity part of [OS-98]), the remark on p. 105, the identification of `Υ_W` with an average of areas in all dimensions

@@ -13,3 +13,4 @@ Depends on: Defs. Normal space at `w`: `N_w = (ker dT(w))ᗮ`, a complex line (`
    `N(0) = 1`: by (a) with `x = 0` the only zero is `y = 0`, and `∂_y t(0,0) = dT(w)(ν₀) ≠ 0`. (Alternative: the argument principle in Tau Ceti, `Analysis/Contour`.)
    (c) So for each `x` there is exactly one zero `y = γ(x)`, and it is simple: `∂_y t(x,γ(x)) ≠ 0`. `γ` is continuous (a limit of zeros is a zero, compactness, uniqueness), and the holomorphic implicit function theorem at `(x,γ(x))` gives differentiability (the local solution agrees with `γ` by uniqueness and continuity).
 5. **nonempty_graphChart**: restrict 4 to `‖x‖ < ρ ≤ ε/16`. `|γ(x)| ≤ ‖x‖²/ε ≤ ‖x‖/16`. On `‖x‖ < ε/4`, `|γ| ≤ ε/16`; Cauchy's estimate on balls of radius `3ε/16` (`Complex.norm_deriv_le…` on lines, or Schwarz) gives `‖Dγ‖ ≤ 1/3` on `B(0,ε/16)`, convex, so `γ` is `1`-Lipschitz there. `mem_iff` from 4.
+`normal` (in `exists_graph` and `GraphChart`): `A(0,y) = y ν₀ ∈ N_w` by the choice of `A`.

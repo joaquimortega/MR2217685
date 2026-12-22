@@ -2,6 +2,6 @@
 Depends on: Defs, `TauCeti…Wirtinger.WholeSpace` (`conjWirtingerDeriv`, `exists_contDiff_conjWirtingerDeriv_eq`, `differentiableAt_iff_conjWirtingerDeriv_eq_zero`).
 
 1. **integral_mul_conjWirtingerDeriv**: `conjWirtingerDeriv f z v = ½(Df v + i Df(iv))`; integrate by parts in `v` and `iv` for the product `u χ` with compact support.
-2. **exists_differentiable_ae_eq**. Let `ρ_ε` be normalised radial bumps (`ContDiffBump`), `u_ε = ρ_ε ⋆ u`, smooth. `conjWirtingerDeriv u_ε z v = ∓∫ u(x) ∂̄_v[ρ_ε(z - ·)](x) dx = 0`, so `u_ε` is entire. For entire `h`, `ρ_δ ⋆ h = h`: on every circle
+2. **exists_differentiable_ae_eq**. Let `ρ_ε` be normalised circled bumps (rescale `k ζ = smoothTransition (2 - ‖ζ‖²)`; `ContDiffBump` is not known to be circled, see M01(12)), `u_ε = ρ_ε ⋆ u`, smooth. `conjWirtingerDeriv u_ε z v = ∓∫ u(x) ∂̄_v[ρ_ε(z - ·)](x) dx = 0`, so `u_ε` is entire. For entire `h`, `ρ_δ ⋆ h = h`: on every circle
    `z + e^{iθ}ζ` the mean of `h` is `h z`, and `ρ_δ` is circled (Fubini as in M01(9)). Hence `u_ε = ρ_δ ⋆ u_ε = ρ_ε ⋆ u_δ = u_δ` for all `ε, δ`. So `u_ε = H` is independent of `ε`, and `u_ε → u` a.e. (or in `L¹_loc`:
-   `ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable`). Alternative: real and imaginary parts are weakly harmonic; use Tau Ceti's harmonic Weyl lemma, then `∂̄` of the smooth representative is `0`.
+   `ae_convolution_tendsto_right_of_locallyIntegrable` is for `ContDiffBump`, so use `L¹_loc` convergence or the Lebesgue differentiation lemma it rests on). Alternative: real and imaginary parts are weakly harmonic; use Tau Ceti's harmonic Weyl lemma, then `∂̄` of the smooth representative is `0`.
