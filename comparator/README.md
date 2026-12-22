@@ -14,7 +14,7 @@ and `Classical.choice`, and that the Lean kernel accepts it.
 ```sh
 python3 scripts/extract_statements.py
 python3 scripts/make_challenge.py
-COMPARATOR_BWRAP=$PWD/scripts/bwrap-pkgs lake comparator --config comparator/config.json
+scripts/run_comparator     # or: lake comparator --config comparator/config.json
 ```
 
-`lake comparator` needs `bubblewrap`. The wrapper `scripts/bwrap-pkgs` is only needed when `.lake/packages` is a symlink to a directory outside the project.
+`lake comparator` needs `bubblewrap`. `scripts/run_comparator` adds what our machine needs: a memory limit, locks shared with other projects, and `scripts/bwrap-pkgs`, because there `.lake/packages` is a symlink to a directory outside the project.

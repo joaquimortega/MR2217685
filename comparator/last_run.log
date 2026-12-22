@@ -1,0 +1,26 @@
+Resolving dependencies
+Building FHChallenge
+⚠ [18399/18401] Replayed FHChallenge
+warning: FHChallenge.lean:214:8: declaration uses `sorry`
+warning: FHChallenge.lean:225:8: declaration uses `sorry`
+warning: FHChallenge.lean:244:8: declaration uses `sorry`
+warning: FHChallenge.lean:254:8: declaration uses `sorry`
+warning: FHChallenge.lean:276:8: declaration uses `sorry`
+warning: FHChallenge.lean:290:8: declaration uses `sorry`
+warning: FHChallenge.lean:306:8: declaration uses `sorry`
+warning: FHChallenge.lean:324:8: declaration uses `sorry`
+warning: FHChallenge.lean:338:8: declaration uses `sorry`
+warning: FHChallenge.lean:352:8: declaration uses `sorry`
+warning: FHChallenge.lean:364:8: declaration uses `sorry`
+warning: FHChallenge.lean:377:8: declaration uses `sorry`
+warning: FHChallenge.lean:393:8: declaration uses `sorry`
+warning: FHChallenge.lean:405:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FH.theorem1, FH.exists_extension, FH.theorem2, FH.exists_sampling_constant, FH.theorem3, FH.theorem4, FH.theorem4_printed_constant_false, FH.infDist_lt_iff, FH.exists_graph, FH.area_ball_le, FH.trace_submean, FH.lintegral_area_le, FH.integral_log_norm_mul_levi_one, FH.integral_log_norm_mul_levi_two, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FHChallenge
+Building FHSolution
+✔ [20452/20454] Built FHSolution (1.0s)
+Build completed successfully (20454 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FH.theorem1, FH.exists_extension, FH.theorem2, FH.exists_sampling_constant, FH.theorem3, FH.theorem4, FH.theorem4_printed_constant_false, FH.infDist_lt_iff, FH.exists_graph, FH.area_ball_le, FH.trace_submean, FH.lintegral_area_le, FH.integral_log_norm_mul_levi_one, FH.integral_log_norm_mul_levi_two, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FHSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
