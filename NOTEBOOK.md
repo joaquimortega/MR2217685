@@ -5,13 +5,13 @@ Mistakes, gaps, wrong constants, clarifications and possible simplifications fou
 > J. Ortega-Cerdà, A. Schuster, D. Varolin, *Interpolation and sampling hypersurfaces for the Bargmann-Fock space in higher dimensions*, Math. Ann. **335** (2006), 79–107 (MR2217685)
 
 while formalizing it. Pages are those of the printed article. **E** false statement, **P** wrong step in a proof of a true statement, **G** gap, **K** wrong constant, **T** misprint,
-**C** clarification, **S** simplification. The column "Lean" names the statement (namespace `FH`) that covers the entry; all of them are proved. All corrections are in `fixed/hypersurfaces_fixed.pdf`, except N-17 and N-33, which are only recorded here.
+**C** clarification, **S** simplification. The column "Lean" names the statement (namespace `FH`) that covers the entry; all of them are proved. All corrections are in `fixed/hypersurfaces_fixed.pdf`, except N-17, N-33 and N-36, which are only recorded here.
 
 **Main results.** Theorem 1 (for `1 ≤ p < 2` still modulo the estimate for `∂̄` that the paper assumes, N-17) and Theorem 2 stand; their proofs need repairs (N-12 to N-16, N-20 to N-23, N-26). Theorems 3 and 4 are false as printed and true with uniform hypotheses and the right constant (N-27 to N-31); for `1 ≤ p < 2` Theorem 3 is conditional like Theorem 1.
 
 | Entry | Page | Kind | Subject | Lean |
 |---|---|---|---|---|
-| N-01 | 80, 88, 98–99 | K | `Υ_W` is `π` times the average of `Θ_W` | `integral_log_norm_mul_levi_one`, `_two` (lines only) |
+| N-01 | 80, 88, 98–99 | K | `Υ_W` is `π` times the average of `Θ_W` | `lelongPoincare`, `prop41_levi`; `integral_log_norm_mul_levi_one`, `_two` (lines) |
 | N-02 | 80 | C | Measures in the averages; `M` depends on `φ` | `leviMass`, `density` |
 | N-03 | 81 | T, C | Average number of intersections; `v` depends on `z` and `r` | – |
 | N-04 | 83 | C | What condition (F) means | `IsUniformlyFlat` |
@@ -19,8 +19,8 @@ while formalizing it. Pages are those of the printed article. **E** false statem
 | N-06 | 84–85 | P | Proof of Proposition 3.2(A) | `exists_graph` |
 | N-07 | 85–87 | K, T, G | Proof of Proposition 3.2(B) | `area_ball_le` |
 | N-08 | 87 | E | Graphs of polynomials are not always uniformly flat | – |
-| N-09 | 87 | C | Section 4: smoothing for sampling; the kernel for `n = 1` | – (not used) |
-| N-10 | 89 | K | `1/(4V(r))` should be `1/(4nV(r))` | – (not used) |
+| N-09 | 87 | C | Section 4: smoothing for sampling; the kernel for `n = 1` | `prop41` (`n ≥ 2`) |
+| N-10 | 89 | K | `1/(4V(r))` should be `1/(4nV(r))` | `prop41` (the result; other proof) |
 | N-11 | 89–90 | G, S | Proof of Lemma 4.2(b) | `singularity_bounds` |
 | N-12 | 91–92 | G, T | Radii in Proposition 5.1 | `exists_local_extension` |
 | N-13 | 92, 94 | P | The cover, and the slicing in Lemma 5.3 | `exists_patching` |
@@ -30,12 +30,12 @@ while formalizing it. Pages are those of the printed article. **E** false statem
 | N-17 | 81, 96 | C | The range `1 ≤ p < 2` in Theorem 1 | `theorem1` |
 | N-18 | 96, 104 | C | On what the constant in Theorem 1 depends | `exists_extension` |
 | N-19 | 96–97 | C, T | Beginning of Section 6 and Proposition 6.1 | `lintegral_area_le` |
-| N-20 | 98–99 | E | `τ_n(W)` is paired with `φ∘τ_n` | – (bypassed) |
-| N-21 | 98–99 | G | Quantifiers in the proof of Lemma 6.5 | – (bypassed) |
-| N-22 | 98 | G, T | Lemmas 6.3 and 6.4 | – (bypassed) |
-| N-23 | 99–100 | P | The proof of Lemma 6.7 | `norm_le_of_isDominating` |
+| N-20 | 98–99 | E | `τ_n(W)` is paired with `φ∘τ_n` | `IsWeakLimit`, `lemma65` (corrected) |
+| N-21 | 98–99 | G | Quantifiers in the proof of Lemma 6.5 | `lemma65` |
+| N-22 | 98 | G, T | Lemmas 6.3 and 6.4 | `lemma63`, `lemma64` |
+| N-23 | 99–100 | P | The proof of Lemma 6.7 | `norm_le_of_isDominating`; `lemma67` (uniformly flat `V`) |
 | N-24 | 99–100 | K | The critical value in (6) is `2/π` | `lineMass`, `theorem3` |
-| N-25 | 101 | P, T | "`R` is onto" | – (bypassed) |
+| N-25 | 101 | P, T | "`R` is onto" | `lemma69` |
 | N-26 | 102 | K, T | The choice of `ε` at the end of the proof of Theorem 2 | `theorem2` |
 | N-27 | 104 | K | The constant in (9) and in the formula for `D(W,x,r)` | `theorem3` |
 | N-28 | 105 | E | Theorem 4 is false with the constant of (10) | `theorem4_printed_constant_false`, `theorem4` |
@@ -45,7 +45,8 @@ while formalizing it. Pages are those of the printed article. **E** false statem
 | N-32 | 105 | E | The example after Theorem 3 satisfies (9) | – |
 | N-33 | 97–102 | S | Theorem 2 without weak limits | `fockNorm_top_le`, `exists_sampling_constant`, `theorem2` |
 | N-34 | passim | T | Slips and references | – |
-| N-35 | 82 | E | "Plausible" that the condition of Theorem 2 is necessary | – |
+| N-35 | 82 | E | "Plausible" that the condition of Theorem 2 is necessary | `lowerDensity_not_necessary` |
+| N-36 | 104 | C, S | The Claim on products: empty sequences; no necessary conditions are needed | `claim_sampling`, `claim_interpolating` |
 
 Notation: `ω = √-1∂∂̄|z|²`, so `ωⁿ = n! 2ⁿ dV`; the form `√-1∑ a_{jk} dz_j∧dz̄_k` evaluated at `(v,v)` is `∑ a_{jk} v_j v̄_k`.
 
@@ -93,7 +94,7 @@ Printed: "the graph of any polynomial in `(n-1)`-variables is a uniformly flat h
 True: degree at most 2, or `n = 2`. It is enough to check (R). Degree 2: `|Q(x+h)-Q(x)-dQ(x)h| ≤ C|h|²`. One variable, degree `d ≥ 2`: if `|h| ≤ 1+|x|`, the distance from `q` to the tangent line at `p` is at most `C|h|²(1+|x|)^{d-2}/√(1+|P'(x)|²) ≤ C'|h|²`; if `|h| ≥ 1+|x|` it is at most `|q-p| ≤ |q-p|²`.
 
 ## N-09 (C). Section 4 (p. 87)
-"For the sampling problem, one must smooth out this weight near `W`": this is not done in the paper; delete. `c(n) = 1/(πⁿ2ⁿ(n-1))` is right for `n ≥ 2`; for `n = 1` the kernel is `G = π⁻¹log|z-ζ|`. The formalisation does not use `G`.
+"For the sampling problem, one must smooth out this weight near `W`": this is not done in the paper; delete. `c(n) = 1/(πⁿ2ⁿ(n-1))` is right for `n ≥ 2`; for `n = 1` the kernel is `G = π⁻¹log|z-ζ|`. The proofs of Theorems 1–4 do not use `G`; `prop41` treats `n ≥ 2`.
 
 ## N-10 (K). Proposition 4.1 (p. 89)
 `√-1∂∂̄u∧ω^{n-1} = (1/4n)Δu ωⁿ`, so `1/(4V(r))` should be `1/(4nV(r))`, twice.
@@ -153,7 +154,7 @@ Printed: "there is a direction `v` such that the density of `V` in the direction
 (computed numerically), and `ℂ(0,1)` does not meet `V`.
 The lemma is true. Proof. Let `√-1∂∂̄ψ ≥ mω`, and `r, δ > 0` with `D(V,z,r) ≥ 1+2δ` for all `z`. Let `F ∈ BF^∞_ψ`, `F|V = 0`, `F ≢ 0`; `F = TG`. The average `u_r` of `u = log|F|-ψ` over `B(z,r)` is continuous and bounded above, so for `0 < η < δm` the function `u_r-η|z|²` has a maximum, at some `z₀`. There is a unit `v` with
 `(Υ_V(z₀,r)-√-1∂∂̄ψ_r(z₀))(v,v) ≥ δm`. For this fixed `v`, `Υ_V(z,r)(v,v)` is lower semicontinuous in `z` (mass of open balls) and `√-1∂∂̄ψ_r(v,v)` is continuous; so `(log|T|)_r-ψ_r-η|z|²` is strictly subharmonic on `z₀+ℂv` near `z₀`, and `(log|G|)_r` is plurisubharmonic. This contradicts the maximum.
-(No regularity of `Υ_V(·,r)` is needed; its continuity fails for `n = 1`.)
+(No regularity of `Υ_V(·,r)` is needed; its continuity fails for `n = 1`.) In Lean: `lemma67`, for uniformly flat `V`, from `theorem2`.
 
 ## N-24 (K). The critical value in (6) (pp. 99–100)
 Green's formula with the factor `4` means `Δ = ∂²/∂z∂z̄`; then `n(0,R)/∫Δφ` has critical value `2/π` (`φ = |z|²`: density `2/π`). (6) should read `> 2/π`, and the last quotient `≤ 2/π+K/R²`, which is what the previous display gives. The density of p. 99 must have the factor `π/2` to agree with that of p. 81.
@@ -201,7 +202,7 @@ Correction: `Σ = Γ×{0}` with the same weight, `W = ℂ×{0}`, `Γ` of density
 
 ## N-33 (S). Theorem 2 without weak limits
 Lemma 7.1 of the corrected version, with `μ` a smooth average over a ball of radius slightly larger than `r` and `Φ = φ^μ`, gives Theorem 2 for `p = ∞` directly and with explicit dependence of the constant. Lemmas 6.3–6.7 are then not needed. This is the route of the formalisation, which also avoids Lemmas 6.8 and 6.9:
-it multiplies by `e^{2ε⟨z,w⟩-ε|z|²}` on `W` itself.
+it multiplies by `e^{2ε⟨z,w⟩-ε|z|²}` on `W` itself. Lemmas 6.3–6.10 are proved in Lean separately (`blueprint/M21_Omitted.md`).
 
 ## N-34 (T). Slips and references
 p. 79 "contants", "Applicada" (address); p. 81 "correponds"; p. 82 "intergration"; p. 87 "form some"; p. 90 "rahter", and `≃ Id` → `≃ ω` in (4), in the next display and on p. 94; p. 90 "if and only if it is interpolating" → "(or sampling)"; from p. 92 on `φ` stands for `φ_r`; p. 92 `supp φ_i ∈ B_i` → `⊂`, `ε_0` → `ε_o`;
@@ -217,3 +218,9 @@ What fails is the passage to large balls: `inf_z D(W,z,r) > 1` does hold in the 
 The one-scale condition, `inf_z D(W,z,r) > 1` for some `r`, is sufficient for sampling: the proofs in N-23 and N-33 use one `r` only, and the statement in Lean `exists_sampling_constant` assumes the density condition at one scale only. For `n = 1` it is equivalent to `D⁻(W) > 1` (average over discs).
 *Scope.* Only the condition `D⁻(W) > 1`, for sampling, `n = 2` and general weights. The example does not show that the one-scale condition is not necessary, and it says nothing about interpolation, nor about sampling for `φ = |z|²`.
 That `W` is sampling depends on Lemma 7.1, and so on Theorem 1 for `p = ∞`; or else on Lemmas 6.6–6.10, since the one-scale condition passes to the pairs in `K*(W,φ)`, with a slightly larger `r`.
+*In Lean*: `lowerDensity_not_necessary`, with `D⁻(W) < 1` and `W` sampling for all `0 < p ≤ ∞`. The points are put near a lattice with a step function in place of `m`, with some room at its jumps, and the one-scale condition is used in the form of Theorem 4 (`blueprint/M21_Omitted.md`, part E).
+
+## N-36 (C, S). The Claim of p. 104
+The Claim for interpolation needs both sequences not empty, which the paper does not say: `Γ₁×∅` is empty, so interpolating, for every `Γ₁`. For sampling this restriction is not needed. The paper assumes that the sequences are uniformly separated (beginning of Section 7); Lean needs it for `Γ₁` only.
+The paper deduces the Claim from the characterization in one variable, which uses that the density conditions are necessary. This is not needed. Sampling: Tonelli and the functions `f(z)g(w)`, for all `0 < p ≤ ∞`. Interpolation, `1 ≤ p ≤ ∞`, "only if": restrict to a line. "If": let `F_λ` interpolate the data on `Γ₁×{λ}`, with control of the norm.
+A function of `BF^∞` on `ℂ` is `∑_i F(ζ_i)e_i` up to a small error, with `ζ_i` a discrete set and `e_i` entire functions concentrated near `ζ_i`. Interpolate `λ ↦ F_λ(ζ_i)` on `Γ₂` by `G_i`; then `∑_i e_i(z)G_i(w)` interpolates the data up to a small error in `ℓ^p`, and iteration removes it.

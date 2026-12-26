@@ -27,3 +27,8 @@ never suppressed.
 ## Known limits
 The search for library duplicates was by keyword and, in part A only, by `exact?` on 12 statements. Whether hypotheses of auxiliary
 lemmas can be weakened was not tested. The renames proposed in parts A and B were not done: the statements, with their names, had been frozen after review.
+
+## The results of `Omitted/` (M21)
+* Build without warnings; no `sorry`, `axiom`, `native_decide`, `set_option`, `nolint`; `#lint`: 0 errors in 1,067 declarations of the library.
+* No public statement of the other files changed. Four theorems are new there (`exists_gauge_ball`, `exists_canonical_localized_solution`, `canonical_solution_unique`, `integrable_mul_conj`) and six private lemmas are public (`sq_weighted_mul_integral_le`, `fockNorm_top_lt_top`, `integrable_sq_sub`,
+  `tsum_sections_le`, `ofReal_tsum_integral_le`, `finrank_real_Cn`).

@@ -125,7 +125,8 @@ private lemma area_eq {m : ℕ} (T : Cn (m + 1) → ℂ) :
   push_cast
   ring
 
-private lemma finrank_real_Cn (m : ℕ) : Module.finrank ℝ (Cn m) = 2 * m := by
+/-- The real dimension of `ℂᵐ`. -/
+lemma finrank_real_Cn (m : ℕ) : Module.finrank ℝ (Cn m) = 2 * m := by
   rw [finrank_real_of_complex, finrank_euclideanSpace_fin]
 
 private lemma isAddHaarMeasure_hausdorff_Cn (m : ℕ) :

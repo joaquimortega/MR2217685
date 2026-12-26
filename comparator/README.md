@@ -6,7 +6,7 @@ and `Classical.choice`, and that the Lean kernel accepts it.
 
 | File | Role |
 |---|---|
-| `../FHChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions (a verbatim copy of `FockHypersurfaces/Defs.lean`) and the 14 main statements with `sorry`. Generated. |
+| `../FHChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions (a verbatim copy of `FockHypersurfaces/Defs.lean`) and the 28 main statements with `sorry`. Generated. |
 | `statements.lean` | The statements, copied verbatim from the project by `../scripts/extract_statements.py`. Generated. |
 | `../FHSolution.lean` | Imports the project. |
 | `config.json`, `last_run.log` | Configuration (generated) and log of the last run. |

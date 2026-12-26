@@ -13,3 +13,4 @@ Let `H = L²(e^{-φ})`, `A ⊂ H` the subspace of (classes of) entire functions.
 * The subspace of the classes `h e^{-φ/2}`, `h` entire, lives in unweighted `L²` as the orthogonal complement of the functions
   `conj (∂̄χ / e^{-φ/2})` (`exists_entire_subspace`), so it is closed by construction and Weyl's lemma identifies its elements.
 * The constants are `κ = min c (√c / 2)` and `C = 16/(3c)`; the only bound on the weight used is `levi q ≤ ‖v‖²/2` (`sqrt_weight`).
+* `exists_canonical_localized_solution` also states the orthogonality to the entire functions, and `canonical_solution_unique` the uniqueness; `exists_localized_solution` follows from it. M21 uses them for the linearity of the projection.

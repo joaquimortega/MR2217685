@@ -13,3 +13,4 @@ Notes. Without coordinates `m(z) = ∫₀¹ (∂̄φ)(tz)(z) dt`. If `M < 0` rep
 * The primitive `m(z) = ∫₀¹ (∂̄φ)(tz)(z) dt` satisfies `2 Re m = φ - φ(0)`, so only `F = conj m` is used (`exists_primitive`):
   if `∂̄a = ∂̄F` then `H = φ(0) + 2 (F - a)` is entire and `φ - Re H = 2 Re a`. There is no second entire function `G₂`.
 * The polarisation bound is `abs_polar_le`; the bound on `‖∂̄F‖` is `M‖z‖`.
+* `exists_gauge_ball` gives one `H` for all the balls `B(z₀, R)`, with a constant that depends on `R`; `exists_gauge` is the case `R = 1`.

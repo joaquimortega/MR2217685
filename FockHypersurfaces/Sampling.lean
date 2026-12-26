@@ -89,7 +89,7 @@ private theorem isDominating_add_norm_sq {m M c C ρ : ℝ} {T : Cn n → ℂ} {
     linarith
 
 /-- A function in `BF^p_φ` is bounded with respect to the weight. -/
-private theorem fockNorm_top_lt_top {m M : ℝ} {φ : Cn n → ℝ} (hφ : IsWeight m M φ)
+theorem fockNorm_top_lt_top {m M : ℝ} {φ : Cn n → ℝ} (hφ : IsWeight m M φ)
     (hφ2 : ContDiff ℝ 2 φ) (hlevi : ∀ z v, levi φ z v ≤ M * ‖v‖ ^ 2) {p : ℝ≥0∞} (hp : p ≠ 0)
     (hp' : p ≠ ⊤) {F : Cn n → ℂ} (hF : MemFock φ p F) : fockNorm φ ⊤ F < ⊤ := by
   set q := p.toReal

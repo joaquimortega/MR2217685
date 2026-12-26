@@ -259,24 +259,24 @@ private theorem exists_entire_approx {M : ℝ} (hM0 : 0 ≤ M) {φ : Cn n → �
     zero_mul, sub_zero]
   linarith
 
-/-- The integral on `B(0, 2)` of `|2 Re a|`. -/
+/-- The integral on `B(0, R)` of `|2 Re a|`. -/
 private theorem integral_abs_re_ball_le {a : Cn n → ℂ} (ha : Continuous a)
     (hai : Integrable fun z ↦ ‖a z‖ ^ 2 * Real.exp (-‖z‖ ^ 2)) {q : Cn n → ℝ}
-    (hqa : ∀ x, q x = 2 * (a x).re) :
-    ∫ x in ball (0 : Cn n) 2, |q x| ≤ (∫ z, ‖a z‖ ^ 2 * Real.exp (-‖z‖ ^ 2)) +
-      ∫ z in ball (0 : Cn n) 2, Real.exp (‖z‖ ^ 2) := by
+    (hqa : ∀ x, q x = 2 * (a x).re) (R : ℝ) :
+    ∫ x in ball (0 : Cn n) R, |q x| ≤ (∫ z, ‖a z‖ ^ 2 * Real.exp (-‖z‖ ^ 2)) +
+      ∫ z in ball (0 : Cn n) R, Real.exp (‖z‖ ^ 2) := by
   have hqc : Continuous q := by
     rw [funext hqa]
     exact continuous_const.mul (continuous_re.comp ha)
   have hψ : Continuous fun z : Cn n ↦ ‖z‖ ^ 2 := continuous_norm.pow 2
-  have hEi : IntegrableOn (fun x : Cn n ↦ Real.exp (‖x‖ ^ 2)) (ball 0 2) :=
+  have hEi : IntegrableOn (fun x : Cn n ↦ Real.exp (‖x‖ ^ 2)) (ball 0 R) :=
     (hψ.rexp.continuousOn.integrableOn_compact
-      (isCompact_closedBall 0 2)).mono_set ball_subset_closedBall
-  have hqi : IntegrableOn (fun x ↦ |q x|) (ball (0 : Cn n) 2) :=
+      (isCompact_closedBall 0 R)).mono_set ball_subset_closedBall
+  have hqi : IntegrableOn (fun x ↦ |q x|) (ball (0 : Cn n) R) :=
     (hqc.abs.continuousOn.integrableOn_compact
-      (isCompact_closedBall 0 2)).mono_set ball_subset_closedBall
-  have h1 : ∫ x in ball (0 : Cn n) 2, |q x| ≤
-      ∫ x in ball (0 : Cn n) 2, (‖a x‖ ^ 2 * Real.exp (-‖x‖ ^ 2) + Real.exp (‖x‖ ^ 2)) := by
+      (isCompact_closedBall 0 R)).mono_set ball_subset_closedBall
+  have h1 : ∫ x in ball (0 : Cn n) R, |q x| ≤
+      ∫ x in ball (0 : Cn n) R, (‖a x‖ ^ 2 * Real.exp (-‖x‖ ^ 2) + Real.exp (‖x‖ ^ 2)) := by
     refine integral_mono hqi (hai.integrableOn.add hEi) fun x ↦ ?_
     have h1 : |q x| ≤ 2 * ‖a x‖ := by
       rw [hqa, abs_mul, abs_two]
@@ -297,15 +297,15 @@ private theorem integral_abs_re_ball_le {a : Cn n → ℂ} (ha : Continuous a)
 /-- The sub-mean value inequality for `±q + M ‖x - z‖²`, where `q = φ - Re H`. -/
 private theorem mul_integral_le_of_gauge {M : ℝ} (hM0 : 0 ≤ M) {φ : Cn n → ℝ}
     (hφ : ContDiff ℝ ∞ φ) (hφM : ∀ z v, |levi φ z v| ≤ M * ‖v‖ ^ 2) {H : Cn n → ℂ}
-    (hH : Differentiable ℂ H) {k : Cn n → ℝ} (hk : IsCutoff (1 / 2) 1 k) {z : Cn n}
-    (hz : z ∈ ball (0 : Cn n) 1) (s : ℝ) (hs : |s| = 1) :
+    (hH : Differentiable ℂ H) {k : Cn n → ℝ} (hk : IsCutoff (1 / 2) 1 k) {R : ℝ} {z : Cn n}
+    (hz : z ∈ ball (0 : Cn n) R) (s : ℝ) (hs : |s| = 1) :
     s * (φ z - (H z).re) * ∫ ζ, k ζ ≤
-      (∫ x in ball (0 : Cn n) 2, |φ x - (H x).re|) + M * ∫ ζ, k ζ := by
+      (∫ x in ball (0 : Cn n) (R + 1), |φ x - (H x).re|) + M * ∫ ζ, k ζ := by
   have h2 : (2 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := WithTop.coe_le_coe.2 le_top
   have hkc : Continuous k := hk.isCircledKernel.continuous
   have hki : Integrable k := hkc.integrable_of_hasCompactSupport hk.isTest.hasCompactSupport
   set q : Cn n → ℝ := fun x ↦ φ x - (H x).re with hq
-  change s * q z * ∫ ζ, k ζ ≤ (∫ x in ball (0 : Cn n) 2, |q x|) + M * ∫ ζ, k ζ
+  change s * q z * ∫ ζ, k ζ ≤ (∫ x in ball (0 : Cn n) (R + 1), |q x|) + M * ∫ ζ, k ζ
   have hqc : Continuous q := hφ.continuous.sub (continuous_re.comp hH.continuous)
   set w : Cn n → ℝ := fun x ↦ s * φ x + -s * (H x).re + M * ‖x - z‖ ^ 2 with hw
   have hHan (x : Cn n) : AnalyticAt ℂ H x :=
@@ -327,18 +327,18 @@ private theorem mul_integral_le_of_gauge {M : ℝ} (hM0 : 0 ≤ M) {φ : Cn n �
     ((h1.add h3).add h4).contDiffOn fun x _ v ↦ hlev x v
   have hwz : w z = s * q z := by simp [hw, hq]; ring
   rw [hwz] at h
-  set I₂ : Cn n → ℝ := (ball (0 : Cn n) 2).indicator fun x ↦ |q x| with hI₂
+  set I₂ : Cn n → ℝ := (ball (0 : Cn n) (R + 1)).indicator fun x ↦ |q x| with hI₂
   have hI₂i : Integrable I₂ := by
     refine (integrable_indicator_iff measurableSet_ball).2 ?_
     exact (hqc.abs.continuousOn.integrableOn_compact
-      (isCompact_closedBall 0 2)).mono_set ball_subset_closedBall
+      (isCompact_closedBall 0 (R + 1))).mono_set ball_subset_closedBall
   have hpt (ζ : Cn n) : k ζ * w (z + ζ) ≤ I₂ (z + ζ) + M * k ζ := by
     by_cases hζ : k ζ = 0
     · rw [hζ, zero_mul, mul_zero, add_zero]
       exact indicator_nonneg (fun _ _ ↦ abs_nonneg _) _
     have hζ1 : ‖ζ‖ < 1 := by
       simpa using hk.isTest.tsupport_subset (subset_tsupport _ hζ)
-    have hmem : z + ζ ∈ ball (0 : Cn n) 2 := by
+    have hmem : z + ζ ∈ ball (0 : Cn n) (R + 1) := by
       rw [mem_ball_zero_iff] at hz ⊢
       linarith [norm_add_le z ζ]
     rw [hI₂, indicator_of_mem hmem]
@@ -366,20 +366,21 @@ private theorem mul_integral_le_of_gauge {M : ℝ} (hM0 : 0 ≤ M) {φ : Cn n �
     integral_const_mul, hI₂, integral_indicator measurableSet_ball] at hsum
   linarith
 
-/-- The gauge on the unit ball centred at the origin. -/
+/-- The gauge at the origin: one entire function for all the balls. -/
 private theorem exists_gauge_zero (n : ℕ) {M : ℝ} (hM0 : 0 ≤ M) :
-    ∃ C : ℝ, ∀ φ : Cn n → ℝ, ContDiff ℝ ∞ φ → (∀ z v, |levi φ z v| ≤ M * ‖v‖ ^ 2) →
-      ∃ H : Cn n → ℂ, Differentiable ℂ H ∧ ∀ z ∈ ball (0 : Cn n) 1, |φ z - (H z).re| ≤ C := by
+    ∃ C : ℝ → ℝ, ∀ φ : Cn n → ℝ, ContDiff ℝ ∞ φ → (∀ z v, |levi φ z v| ≤ M * ‖v‖ ^ 2) →
+      ∃ H : Cn n → ℂ, Differentiable ℂ H ∧
+        ∀ R, ∀ z ∈ ball (0 : Cn n) R, |φ z - (H z).re| ≤ C R := by
   obtain ⟨k, hk⟩ := exists_isCutoff n (r₁ := 1 / 2) (r₂ := 1) (by norm_num) (by norm_num)
   have hk0 : 0 < ∫ ζ, k ζ := hk.integral_pos (by norm_num)
   set K := ∫ z : Cn n, M ^ 2 * (‖z‖ ^ 2 * Real.exp (-‖z‖ ^ 2))
-  set E := ∫ z in ball (0 : Cn n) 2, Real.exp (‖z‖ ^ 2)
-  refine ⟨(K + E) / (∫ ζ, k ζ) + M, fun φ hφ hφM ↦ ?_⟩
+  refine ⟨fun R ↦ (K + ∫ z in ball (0 : Cn n) (R + 1), Real.exp (‖z‖ ^ 2)) / (∫ ζ, k ζ) + M,
+    fun φ hφ hφM ↦ ?_⟩
   obtain ⟨H, a, hH, hac, hqa, hai, haK⟩ := exists_entire_approx hM0 hφ hφM
-  refine ⟨H, hH, fun z hz ↦ ?_⟩
-  have hqint := (integral_abs_re_ball_le hac hai hqa).trans (add_le_add haK le_rfl)
+  refine ⟨H, hH, fun R z hz ↦ ?_⟩
+  have hqint := (integral_abs_re_ball_le hac hai hqa (R + 1)).trans (add_le_add haK le_rfl)
   have hmean := mul_integral_le_of_gauge hM0 hφ hφM hH hk hz
-  change |φ z - (H z).re| ≤ _
+  beta_reduce
   rw [div_add' _ _ _ hk0.ne', le_div_iff₀ hk0]
   rcases abs_cases (φ z - (H z).re) with ⟨h, -⟩ | ⟨h, -⟩
   · rw [h]
@@ -391,11 +392,11 @@ private theorem exists_gauge_zero (n : ℕ) {M : ℝ} (hM0 : 0 ≤ M) :
     rw [neg_one_mul] at this
     exact this.trans (add_le_add hqint le_rfl)
 
-/-- A smooth function with bounded Levi form is, on each unit ball, at bounded distance from the
-real part of an entire function. -/
-theorem exists_gauge (n : ℕ) (M : ℝ) :
-    ∃ C : ℝ, ∀ φ : Cn n → ℝ, ContDiff ℝ ∞ φ → (∀ z v, |levi φ z v| ≤ M * ‖v‖ ^ 2) → ∀ z₀,
-      ∃ H : Cn n → ℂ, Differentiable ℂ H ∧ ∀ z ∈ ball z₀ 1, |φ z - (H z).re| ≤ C := by
+/-- A smooth function with bounded Levi form is, on every ball `B(z₀, R)`, at bounded distance from
+the real part of an entire function, which does not depend on `R`. -/
+theorem exists_gauge_ball (n : ℕ) (M : ℝ) :
+    ∃ C : ℝ → ℝ, ∀ φ : Cn n → ℝ, ContDiff ℝ ∞ φ → (∀ z v, |levi φ z v| ≤ M * ‖v‖ ^ 2) → ∀ z₀,
+      ∃ H : Cn n → ℂ, Differentiable ℂ H ∧ ∀ R, ∀ z ∈ ball z₀ R, |φ z - (H z).re| ≤ C R := by
   set M' := max M 0
   have hM'0 : 0 ≤ M' := le_max_right _ _
   obtain ⟨C, hC⟩ := exists_gauge_zero n hM'0
@@ -408,8 +409,18 @@ theorem exists_gauge (n : ℕ) (M : ℝ) :
     fun z v ↦ by
       rw [hlevi]
       exact (hφM _ v).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))
-  refine ⟨fun z ↦ H (z - z₀), hH.comp (differentiable_id.sub_const z₀), fun z hz ↦ ?_⟩
-  have := hb (z - z₀) (by rwa [mem_ball_zero_iff, ← dist_eq_norm])
+  refine ⟨fun z ↦ H (z - z₀), hH.comp (differentiable_id.sub_const z₀), fun R z hz ↦ ?_⟩
+  have := hb R (z - z₀) (by rwa [mem_ball_zero_iff, ← dist_eq_norm])
   rwa [sub_add_cancel] at this
+
+/-- A smooth function with bounded Levi form is, on each unit ball, at bounded distance from the
+real part of an entire function. -/
+theorem exists_gauge (n : ℕ) (M : ℝ) :
+    ∃ C : ℝ, ∀ φ : Cn n → ℝ, ContDiff ℝ ∞ φ → (∀ z v, |levi φ z v| ≤ M * ‖v‖ ^ 2) → ∀ z₀,
+      ∃ H : Cn n → ℂ, Differentiable ℂ H ∧ ∀ z ∈ ball z₀ 1, |φ z - (H z).re| ≤ C := by
+  obtain ⟨C, hC⟩ := exists_gauge_ball n M
+  refine ⟨C 1, fun φ hφ hφM z₀ ↦ ?_⟩
+  obtain ⟨H, hH, hb⟩ := hC φ hφ hφM z₀
+  exact ⟨H, hH, hb 1⟩
 
 end FH

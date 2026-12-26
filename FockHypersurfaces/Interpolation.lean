@@ -65,7 +65,7 @@ private theorem two_mul_le_levi_weight {φ L : Cn n → ℝ} (hφ : ContDiff ℝ
   linarith
 
 /-- The sub-mean value property of `(|F| e^{-φ})²` on the unit ball. -/
-private theorem sq_weighted_mul_integral_le {k φ : Cn n → ℝ} (hk : IsCutoff (1 / 2) 1 k)
+theorem sq_weighted_mul_integral_le {k φ : Cn n → ℝ} (hk : IsCutoff (1 / 2) 1 k)
     {F : Cn n → ℂ} (hF : Differentiable ℂ F) (hφ : ContDiff ℝ 2 φ) {M : ℝ} (hM : 0 ≤ M)
     (hlevi : ∀ x v, levi φ x v ≤ M * ‖v‖ ^ 2) (z₀ : Cn n) :
     (‖F z₀‖ * Real.exp (-φ z₀)) ^ 2 * ∫ ζ, k ζ ≤

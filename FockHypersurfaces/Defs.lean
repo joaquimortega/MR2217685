@@ -188,4 +188,47 @@ def count (Γ : Set ℂ) (z : ℂ) (r : ℝ) : ℝ :=
 def lineMass (φ : Cn 2 → ℝ) (γ w : ℂ) (r : ℝ) : ℝ :=
   ∫ ζ in ball w r, (leviMatrix φ !₂[γ, ζ] 1 1).re
 
+/-! ## Weak limits (Section 6), separated sets and the area (Section 4)
+
+The proofs of Theorems 1–4 do not use these definitions; see `blueprint/M21_Omitted.md`. -/
+
+/-- Weak convergence `√-1∂∂̄u_k → √-1∂∂̄u` in the sense of currents (p. 98). For `u_k = log |T_k|`
+it is the weak convergence of the hypersurfaces `{T_k = 0}` (p. 97). -/
+def LeviTendsto (u : ℕ → Cn n → ℝ) (u₀ : Cn n → ℝ) : Prop :=
+  ∀ χ : Cn n → ℝ, IsTest univ χ → ∀ v : Cn n,
+    Tendsto (fun k ↦ ∫ x, u k x * levi χ x v) atTop (𝓝 (∫ x, u₀ x * levi χ x v))
+
+/-- `(V, ψ) ∈ K*(W, φ)` for `W = {T = 0}`, `V = {S = 0}` (p. 98): there are translations
+`τ_k(z) = z + a_k` such that `τ_k⁻¹(W) → V` and `φ ∘ τ_k → ψ` weakly. (The paper prints `τ_k(W)`, a
+mistake, NOTEBOOK N-20.) `V = ∅` is allowed, and `V` is not required to be uniformly flat. (If `W`
+is, then so is `V`, by `lemma63` and the uniqueness of the zero set of a weak limit, which is not
+formalized.) -/
+def IsWeakLimit (φ : Cn n → ℝ) (T : Cn n → ℂ) (ψ : Cn n → ℝ) (S : Cn n → ℂ) : Prop :=
+  IsDefining S ∧ (∃ m M : ℝ, IsWeight m M ψ) ∧ ∃ a : ℕ → Cn n,
+    LeviTendsto (fun k z ↦ Real.log ‖T (z + a k)‖) (fun z ↦ Real.log ‖S z‖) ∧
+    LeviTendsto (fun k z ↦ φ (z + a k)) ψ
+
+/-- The pair `(V, ψ)`, `V = {S = 0}`, is determining (p. 99): `F ∈ BF^∞_ψ` and `F = 0` on `V` imply
+`F = 0`. -/
+def IsDetermining (ψ : Cn n → ℝ) (S : Cn n → ℂ) : Prop :=
+  ∀ F : Cn n → ℂ, MemFock ψ ∞ F → (∀ z ∈ zeroSet S, F z = 0) → ∀ z, F z = 0
+
+/-- `Σ ⊆ ℂⁿ` is uniformly separated with constant `δ`. -/
+def IsSeparatedSet (δ : ℝ) (A : Set (Cn n)) : Prop :=
+  0 < δ ∧ ∀ a ∈ A, ∀ b ∈ A, a ≠ b → δ ≤ dist a b
+
+/-- A subset of `ℂ` as a subset of `ℂ¹`. -/
+def lineSet (Γ : Set ℂ) : Set (Cn 1) :=
+  {x | x 0 ∈ Γ}
+
+/-- The area of `W = {T = 0}` in `ℂⁿ⁺¹`: the Hausdorff measure of real dimension `2n` with the
+Euclidean normalization. -/
+def surfaceArea (T : Cn (n + 1) → ℂ) : Measure (Cn (n + 1)) :=
+  μHE[2 * n].restrict (zeroSet T)
+
+/-- `-|z-ζ|^{2-2n}` minus its average for `z` in the ball `B(z, r)`, in `ℂⁿ`, `n ≥ 2`: the function
+`Γ_r` of p. 88, up to the constant `c(n)`. -/
+def newtonDifference (r : ℝ) (z ζ : Cn n) : ℝ :=
+  -‖z - ζ‖ ^ (2 - 2 * n : ℤ) + ⨍ x in ball z r, ‖ζ - x‖ ^ (2 - 2 * n : ℤ)
+
 end FH

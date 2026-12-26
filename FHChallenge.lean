@@ -190,6 +190,49 @@ def count (Γ : Set ℂ) (z : ℂ) (r : ℝ) : ℝ :=
 def lineMass (φ : Cn 2 → ℝ) (γ w : ℂ) (r : ℝ) : ℝ :=
   ∫ ζ in ball w r, (leviMatrix φ !₂[γ, ζ] 1 1).re
 
+/-! ## Weak limits (Section 6), separated sets and the area (Section 4)
+
+The proofs of Theorems 1–4 do not use these definitions; see `blueprint/M21_Omitted.md`. -/
+
+/-- Weak convergence `√-1∂∂̄u_k → √-1∂∂̄u` in the sense of currents (p. 98). For `u_k = log |T_k|`
+it is the weak convergence of the hypersurfaces `{T_k = 0}` (p. 97). -/
+def LeviTendsto (u : ℕ → Cn n → ℝ) (u₀ : Cn n → ℝ) : Prop :=
+  ∀ χ : Cn n → ℝ, IsTest univ χ → ∀ v : Cn n,
+    Tendsto (fun k ↦ ∫ x, u k x * levi χ x v) atTop (𝓝 (∫ x, u₀ x * levi χ x v))
+
+/-- `(V, ψ) ∈ K*(W, φ)` for `W = {T = 0}`, `V = {S = 0}` (p. 98): there are translations
+`τ_k(z) = z + a_k` such that `τ_k⁻¹(W) → V` and `φ ∘ τ_k → ψ` weakly. (The paper prints `τ_k(W)`, a
+mistake, NOTEBOOK N-20.) `V = ∅` is allowed, and `V` is not required to be uniformly flat. (If `W`
+is, then so is `V`, by `lemma63` and the uniqueness of the zero set of a weak limit, which is not
+formalized.) -/
+def IsWeakLimit (φ : Cn n → ℝ) (T : Cn n → ℂ) (ψ : Cn n → ℝ) (S : Cn n → ℂ) : Prop :=
+  IsDefining S ∧ (∃ m M : ℝ, IsWeight m M ψ) ∧ ∃ a : ℕ → Cn n,
+    LeviTendsto (fun k z ↦ Real.log ‖T (z + a k)‖) (fun z ↦ Real.log ‖S z‖) ∧
+    LeviTendsto (fun k z ↦ φ (z + a k)) ψ
+
+/-- The pair `(V, ψ)`, `V = {S = 0}`, is determining (p. 99): `F ∈ BF^∞_ψ` and `F = 0` on `V` imply
+`F = 0`. -/
+def IsDetermining (ψ : Cn n → ℝ) (S : Cn n → ℂ) : Prop :=
+  ∀ F : Cn n → ℂ, MemFock ψ ∞ F → (∀ z ∈ zeroSet S, F z = 0) → ∀ z, F z = 0
+
+/-- `Σ ⊆ ℂⁿ` is uniformly separated with constant `δ`. -/
+def IsSeparatedSet (δ : ℝ) (A : Set (Cn n)) : Prop :=
+  0 < δ ∧ ∀ a ∈ A, ∀ b ∈ A, a ≠ b → δ ≤ dist a b
+
+/-- A subset of `ℂ` as a subset of `ℂ¹`. -/
+def lineSet (Γ : Set ℂ) : Set (Cn 1) :=
+  {x | x 0 ∈ Γ}
+
+/-- The area of `W = {T = 0}` in `ℂⁿ⁺¹`: the Hausdorff measure of real dimension `2n` with the
+Euclidean normalization. -/
+def surfaceArea (T : Cn (n + 1) → ℂ) : Measure (Cn (n + 1)) :=
+  μHE[2 * n].restrict (zeroSet T)
+
+/-- `-|z-ζ|^{2-2n}` minus its average for `z` in the ball `B(z, r)`, in `ℂⁿ`, `n ≥ 2`: the function
+`Γ_r` of p. 88, up to the constant `c(n)`. -/
+def newtonDifference (r : ℝ) (z ζ : Cn n) : ℝ :=
+  -‖z - ζ‖ ^ (2 - 2 * n : ℤ) + ⨍ x in ball z r, ‖ζ - x‖ ^ (2 - 2 * n : ℤ)
+
 end FH
 
 /-! ## Main results -/
@@ -409,6 +452,179 @@ theorem integral_log_norm_mul_levi_two {δ : ℝ} (hΓ : IsSeparated δ Γ)
     {χ : Cn 2 → ℝ} (hχ : IsTest univ χ) (v : Cn 2) :
     ∫ x, Real.log ‖σ (x 0)‖ * levi χ x v =
       Real.pi / 2 * ‖v 0‖ ^ 2 * ∑' γ : Γ, ∫ ζ, χ !₂[(γ : ℂ), ζ] := by sorry
+
+end
+
+/-! ### Section 6: weak limits -/
+
+section
+variable {n : ℕ}
+
+/-- **Lemma 6.3**: every sequence of translates of a uniformly flat hypersurface has a subsequence
+that converges weakly to a uniformly flat hypersurface (possibly empty), with the same
+thickness. -/
+theorem lemma63 {ε : ℝ} {T : Cn n → ℂ} (hT : IsDefining T) (hW : IsUniformlyFlat ε T)
+    (a : ℕ → Cn n) :
+    ∃ κ : ℕ → ℕ, StrictMono κ ∧ ∃ S : Cn n → ℂ, IsDefining S ∧ IsUniformlyFlat ε S ∧
+      LeviTendsto (fun k z ↦ Real.log ‖T (z + a (κ k))‖) (fun z ↦ Real.log ‖S z‖) := by sorry
+
+end
+
+section
+variable {n : ℕ}
+
+/-- **Lemma 6.4**: every sequence of translates of a weight has a subsequence that converges weakly
+to a weight with the same bounds. -/
+theorem lemma64 {m M : ℝ} {φ : Cn n → ℝ} (hφ : IsWeight m M φ) (a : ℕ → Cn n) :
+    ∃ κ : ℕ → ℕ, StrictMono κ ∧ ∃ ψ : Cn n → ℝ, IsWeight m M ψ ∧
+      LeviTendsto (fun k z ↦ φ (z + a (κ k))) ψ := by sorry
+
+end
+
+section
+variable {n : ℕ} {m M ε : ℝ} {φ ψ : Cn n → ℝ} {T S : Cn n → ℂ}
+
+/-- **Lemma 6.5**: the lower density does not decrease in weak limits. -/
+theorem lemma65 (hφ : IsWeight m M φ) (hT : IsDefining T) (h : IsWeakLimit φ T ψ S) :
+    lowerDensity φ T ≤ lowerDensity ψ S := by sorry
+
+end
+
+section
+variable {n : ℕ} {m M ε : ℝ} {φ ψ : Cn n → ℝ} {T S : Cn n → ℂ}
+
+/-- **Lemma 6.6** (Beurling): a uniformly flat `W` is sampling for `BF^∞_φ` if all the pairs of
+`K*(W, φ)` are determining. -/
+theorem lemma66 (hφ : IsWeight m M φ) (hT : IsDefining T) (hW : IsUniformlyFlat ε T)
+    (h : ∀ ψ S, IsWeakLimit φ T ψ S → IsDetermining ψ S) : IsSampling φ ∞ T := by sorry
+
+end
+
+section
+variable {n : ℕ} {m M ε : ℝ} {φ ψ : Cn n → ℝ} {T S : Cn n → ℂ}
+
+/-- **Lemma 6.7**, for uniformly flat `V`: if `D⁻_ψ(V) > 1`, then `(V, ψ)` is determining. Here it
+is deduced from `theorem2`, whose proof does not use it; in the paper the order is the opposite. -/
+theorem lemma67 (hψ : IsWeight m M ψ) (hS : IsDefining S) (hV : IsUniformlyFlat ε S)
+    (hD : 1 < lowerDensity ψ S) : IsDetermining ψ S := by sorry
+
+end
+
+/-! ### Section 6: sampling sequences in a hypersurface -/
+
+section
+variable {n : ℕ} {m M : ℝ} {φ : Cn n → ℝ}
+
+/-- **Lemma 6.8**: a sampling hypersurface for `BF^∞_φ` contains a uniformly separated sampling
+sequence. -/
+theorem lemma68 (hφ : IsWeight m M φ) {T : Cn n → ℂ} (h : IsSampling φ ∞ T) :
+    ∃ δ : ℝ, ∃ A ⊆ zeroSet T, IsSeparatedSet δ A ∧ IsSamplingSeq φ ∞ A := by sorry
+
+end
+
+section
+variable {n : ℕ} {m M : ℝ} {φ : Cn n → ℝ}
+
+/-- **Lemma 6.9**, for all `0 < p ≤ ∞`: a uniformly separated sampling sequence for
+`BF^∞_{φ + e|z|²}` is a sampling sequence for `BF^p_φ`. -/
+theorem lemma69 (hφ : IsWeight m M φ) {e δ : ℝ} (he : 0 < e) {A : Set (Cn n)}
+    (hA : IsSeparatedSet δ A) (h : IsSamplingSeq (fun z ↦ φ z + e * ‖z‖ ^ 2) ∞ A) {p : ℝ≥0∞}
+    (hp : p ≠ 0) : IsSamplingSeq φ p A := by sorry
+
+end
+
+section
+variable {n : ℕ} {m M : ℝ} {φ : Cn n → ℝ}
+
+/-- **Lemma 6.10**: a uniformly flat hypersurface that contains a uniformly separated sampling
+sequence for `BF^p_φ` is sampling for `BF^p_φ`. -/
+theorem lemma610 (hφ : IsWeight m M φ) {ε δ : ℝ} {T : Cn n → ℂ} (hT : IsDefining T)
+    (hW : IsUniformlyFlat ε T) {A : Set (Cn n)} (hAW : A ⊆ zeroSet T) (hA : IsSeparatedSet δ A)
+    {p : ℝ≥0∞} (hp : p ≠ 0) (h : IsSamplingSeq φ p A) : IsSampling φ p T := by sorry
+
+end
+
+/-! ### The Claim of p. 104 -/
+
+section
+variable {m M δ : ℝ} {φ₁ φ₂ : Cn 1 → ℝ} {Γ₁ Γ₂ : Set ℂ} {p : ℝ≥0∞}
+
+/-- **The Claim of p. 104**, sampling, for all `0 < p ≤ ∞`: for `φ(z, w) = φ₁(z) + φ₂(w)`, the
+product `Γ₁ × Γ₂`, `Γ₁` uniformly separated, is sampling if and only if `Γ₁` and `Γ₂` are. -/
+theorem claim_sampling (h₁ : IsWeight m M φ₁) (h₂ : IsWeight m M φ₂) (hΓ₁ : IsSeparated δ Γ₁)
+    (hp : p ≠ 0) :
+    IsSamplingSeq (fun x : Cn 2 ↦ φ₁ (!₂[x 0]) + φ₂ (!₂[x 1])) p (lineSeq Γ₁ fun _ ↦ Γ₂) ↔
+      IsSamplingSeq φ₁ p (lineSet Γ₁) ∧ IsSamplingSeq φ₂ p (lineSet Γ₂) := by sorry
+
+end
+
+section
+variable {m M δ : ℝ} {φ₁ φ₂ : Cn 1 → ℝ} {Γ₁ Γ₂ : Set ℂ} {p : ℝ≥0∞}
+
+/-- **The Claim of p. 104**, interpolation, for `1 ≤ p ≤ ∞`: for `φ(z, w) = φ₁(z) + φ₂(w)`, the
+product `Γ₁ × Γ₂` of sequences that are not empty, `Γ₁` uniformly separated, is interpolating if and
+only if `Γ₁` and `Γ₂` are. -/
+theorem claim_interpolating (h₁ : IsWeight m M φ₁) (h₂ : IsWeight m M φ₂)
+    (hΓ₁ : IsSeparated δ Γ₁) (hne₁ : Γ₁.Nonempty) (hne₂ : Γ₂.Nonempty) (hp : 1 ≤ p) :
+    IsInterpolatingSeq (fun x : Cn 2 ↦ φ₁ (!₂[x 0]) + φ₂ (!₂[x 1])) p (lineSeq Γ₁ fun _ ↦ Γ₂) ↔
+      IsInterpolatingSeq φ₁ p (lineSet Γ₁) ∧ IsInterpolatingSeq φ₂ p (lineSet Γ₂) := by sorry
+
+end
+
+/-! ### The condition of Theorem 2 is not necessary -/
+
+/-- For `n = 2` and general weights the condition `D⁻(W) > 1` of Theorem 2 is not necessary for
+sampling: there are a smooth weight and a uniformly flat `W` that is sampling for all `0 < p ≤ ∞`,
+with `D⁻(W) < 1`. (On p. 82 the necessity is called plausible.) -/
+theorem lowerDensity_not_necessary : ∃ (m M ε : ℝ) (φ : Cn 2 → ℝ) (T : Cn 2 → ℂ),
+    IsWeight m M φ ∧ ContDiff ℝ ∞ φ ∧ IsDefining T ∧ IsUniformlyFlat ε T ∧
+      (∀ p : ℝ≥0∞, p ≠ 0 → IsSampling φ p T) ∧ lowerDensity φ T < 1 := by sorry
+
+/-! ### Section 4: the area and the Newton potential -/
+
+section
+variable {n : ℕ} {T : Cn (n + 1) → ℂ}
+variable {w₀ : Cn (n + 1)} {A : WithLp 2 (Cn n × ℂ) ≃ₗᵢ[ℂ] Cn (n + 1)}
+
+/-- The Lelong–Poincaré formula for a smooth hypersurface `W` of `ℂⁿ⁺¹`, with the area of `W`:
+`∂∂̄ log |T| (v, v̄) = (π/2) |⟨v, ν⟩|² dA`, `ν` the unit normal; `|⟨v, ν⟩| = |dT(v)| / |dT|`. -/
+theorem lelongPoincare (hT : IsDefining T) {χ : Cn (n + 1) → ℝ} (hχ : IsTest univ χ)
+    (v : Cn (n + 1)) :
+    Integrable (fun ζ ↦ χ ζ * (‖fderiv ℂ T ζ v‖ / ‖fderiv ℂ T ζ‖) ^ 2) (surfaceArea T) ∧
+    ∫ x, Real.log ‖T x‖ * levi χ x v =
+      Real.pi / 2 * ∫ ζ, χ ζ * (‖fderiv ℂ T ζ v‖ / ‖fderiv ℂ T ζ‖) ^ 2 ∂surfaceArea T := by sorry
+
+end
+
+section
+variable {n N : ℕ}
+variable {T : Cn (n + 2) → ℂ}
+
+/-- **Formula (3) and the first formula of Proposition 4.1**, in `ℂⁿ⁺²`: the singularity `s_r(z)`,
+defined as an integral over `W ∩ B(z, r)` of the Newton potential minus its average, is
+`log |T(z)|` minus the average of `log |T|` on `B(z, r)`. The constant is
+`π c(n+2) (n+1)! 2^{n+1} = n! / (2 π^{n+1})`. -/
+theorem prop41 (hT : IsDefining T) {z : Cn (n + 2)} (hz : T z ≠ 0) {r : ℝ} (hr : 0 < r) :
+    IntegrableOn (newtonDifference r z) (ball z r) (surfaceArea T) ∧
+    (∀ ζ ≠ z, newtonDifference r z ζ ≤ 0) ∧
+    n.factorial / (2 * Real.pi ^ (n + 1)) *
+        ∫ ζ in ball z r, newtonDifference r z ζ ∂surfaceArea T =
+      Real.log ‖T z‖ - ⨍ x in ball z r, Real.log ‖T x‖ := by sorry
+
+end
+
+section
+variable {n : ℕ} {T : Cn (n + 1) → ℂ}
+variable {w₀ : Cn (n + 1)} {A : WithLp 2 (Cn n × ℂ) ≃ₗᵢ[ℂ] Cn (n + 1)}
+
+/-- **The second formula of Proposition 4.1**, in the sense of currents: `√-1∂∂̄s_r` is `π` times
+the current of `W` minus its average over balls of radius `r`, where `s_r(z)` is `log |T(z)|` minus
+the average of `log |T|` on `B(z, r)`. (The factor `π` is missing in the paper, NOTEBOOK N-01.) -/
+theorem prop41_levi (hT : IsDefining T) (r : ℝ) {χ : Cn (n + 1) → ℝ} (hχ : IsTest univ χ)
+    (v : Cn (n + 1)) :
+    ∫ x, (Real.log ‖T x‖ - ⨍ y in ball x r, Real.log ‖T y‖) * levi χ x v =
+      Real.pi / 2 * ∫ ζ, (χ ζ - ⨍ y in ball ζ r, χ y) *
+        (‖fderiv ℂ T ζ v‖ / ‖fderiv ℂ T ζ‖) ^ 2 ∂surfaceArea T := by sorry
 
 end
 

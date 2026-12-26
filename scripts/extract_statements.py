@@ -19,6 +19,11 @@ MAIN = [
     ("Inequality (8) and Corollary 6.2", ["trace_submean", "lintegral_area_le"]),
     ("The mass of a family of parallel lines",
      ["integral_log_norm_mul_levi_one", "integral_log_norm_mul_levi_two"]),
+    ("Section 6: weak limits", ["lemma63", "lemma64", "lemma65", "lemma66", "lemma67"]),
+    ("Section 6: sampling sequences in a hypersurface", ["lemma68", "lemma69", "lemma610"]),
+    ("The Claim of p. 104", ["claim_sampling", "claim_interpolating"]),
+    ("The condition of Theorem 2 is not necessary", ["lowerDensity_not_necessary"]),
+    ("Section 4: the area and the Newton potential", ["lelongPoincare", "prop41", "prop41_levi"]),
 ]
 
 root = pathlib.Path(__file__).resolve().parent.parent

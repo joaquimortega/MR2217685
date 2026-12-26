@@ -45,7 +45,7 @@ private theorem tsum_indicator_ball_eq_count {δ : ℝ} {Γ : Set ℂ} (hΓ : Is
 
 /-- The lengths in the lines `{γ} × ℂ` of the sections of a ball are controlled by the number of
 points of `Γ` near the first variable, averaged over a slightly larger ball. -/
-private theorem tsum_sections_le {δ r ρ : ℝ} (hr : 0 < r) {Γ : Set ℂ} (hΓ : IsSeparated δ Γ)
+theorem tsum_sections_le {δ r ρ : ℝ} (hr : 0 < r) {Γ : Set ℂ} (hΓ : IsSeparated δ Γ)
     (z : Cn 2) :
     ENNReal.ofReal (Real.pi * r ^ 2) *
         ∑' γ : Γ, ∫⁻ ζ, (ball z ρ).indicator 1 (cnPair ((γ : ℂ), ζ)) ≤
@@ -155,7 +155,7 @@ private theorem leviMass_enlarge {m M c r ρ : ℝ} {φ : Cn 2 → ℝ} (hm : 0 
 
 /-- The integrals of a test function `0 ≤ χ ≤ 1` over the lines are bounded by the lengths of
 the sections of the ball. -/
-private theorem ofReal_tsum_integral_le {z : Cn 2} {ρ : ℝ} {χ : Cn 2 → ℝ}
+theorem ofReal_tsum_integral_le {z : Cn 2} {ρ : ℝ} {χ : Cn 2 → ℝ}
     (hχ : IsTest (ball z ρ) χ) (hχ0 : ∀ x, χ x ∈ Icc (0 : ℝ) 1) (Γ : Set ℂ) :
     ENNReal.ofReal (∑' γ : Γ, ∫ ζ, χ !₂[(γ : ℂ), ζ]) ≤
       ∑' γ : Γ, ∫⁻ ζ, (ball z ρ).indicator 1 (cnPair ((γ : ℂ), ζ)) := by

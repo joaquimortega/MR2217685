@@ -264,6 +264,20 @@ private theorem norm_dbar_mul_exp_le {κ : ℝ} (hκ : 0 < κ) {u : Cn n → ℂ
       κ * ‖u z‖ * (‖v‖ / 2) := mul_le_mul_of_nonneg_left (hqd z v) (by positivity)
   linarith
 
+/-- The product of two functions of `L²(e^{-ψ})` is integrable. -/
+theorem integrable_mul_conj {ψ : Cn n → ℝ} {U h : Cn n → ℂ} (hψ : Continuous ψ)
+    (hUc : Continuous U) (hhc : Continuous h)
+    (hUi : Integrable fun z ↦ ‖U z‖ ^ 2 * Real.exp (-ψ z))
+    (hhi : Integrable fun z ↦ ‖h z‖ ^ 2 * Real.exp (-ψ z)) :
+    Integrable fun z ↦ U z * conj (h z) * (Real.exp (-ψ z) : ℂ) := by
+  refine (hUi.add hhi).mono' ((hUc.mul (continuous_conj.comp hhc)).mul
+    (continuous_ofReal.comp hψ.neg.rexp)).aestronglyMeasurable
+    (.of_forall fun z ↦ ?_)
+  rw [norm_mul, norm_mul, RCLike.norm_conj, Complex.norm_real,
+    Real.norm_of_nonneg (Real.exp_pos _).le, Pi.add_apply, ← add_mul]
+  gcongr
+  nlinarith [sq_nonneg (‖U z‖ - ‖h z‖), norm_nonneg (U z), norm_nonneg (h z)]
+
 /-- If `U - V` is orthogonal to `U` in `L²(e^{-ψ})`, then `‖U‖ ≤ ‖V‖`. -/
 private theorem integral_sq_le_of_orthogonal {ψ : Cn n → ℝ} {U V h : Cn n → ℂ}
     (hψ : Continuous ψ) (hUc : Continuous U) (hhc : Continuous h) (hV : ∀ z, V z = U z - h z)
@@ -272,14 +286,7 @@ private theorem integral_sq_le_of_orthogonal {ψ : Cn n → ℝ} {U V h : Cn n �
     (hhi : Integrable fun z ↦ ‖h z‖ ^ 2 * Real.exp (-ψ z))
     (h0 : ∫ z, U z * conj (h z) * (Real.exp (-ψ z) : ℂ) = 0) :
     ∫ z, ‖U z‖ ^ 2 * Real.exp (-ψ z) ≤ ∫ z, ‖V z‖ ^ 2 * Real.exp (-ψ z) := by
-  have hci : Integrable fun z ↦ U z * conj (h z) * (Real.exp (-ψ z) : ℂ) := by
-    refine (hUi.add hhi).mono' ((hUc.mul (continuous_conj.comp hhc)).mul
-      (continuous_ofReal.comp hψ.neg.rexp)).aestronglyMeasurable
-      (.of_forall fun z ↦ ?_)
-    rw [norm_mul, norm_mul, RCLike.norm_conj, Complex.norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le, Pi.add_apply, ← add_mul]
-    gcongr
-    nlinarith [sq_nonneg (‖U z‖ - ‖h z‖), norm_nonneg (U z), norm_nonneg (h z)]
+  have hci := integrable_mul_conj hψ hUc hhc hUi hhi
   have hre : ∫ z, (U z * conj (h z) * (Real.exp (-ψ z) : ℂ)).re = 0 := by
     have h := integral_re hci
     simp only [RCLike.re_to_complex] at h
@@ -353,7 +360,7 @@ private theorem integral_dbar_twisted_le {κ : ℝ} {φ ψ e : Cn n → ℝ} {u 
   exact integral_mono hGi hBi hGb
 
 /-- The difference of two functions of `L²(e^{-ψ})` belongs to `L²(e^{-ψ})`. -/
-private theorem integrable_sq_sub {ψ : Cn n → ℝ} {U V : Cn n → ℂ} (hψ : Continuous ψ)
+theorem integrable_sq_sub {ψ : Cn n → ℝ} {U V : Cn n → ℂ} (hψ : Continuous ψ)
     (hU : Continuous U) (hV : Continuous V)
     (hUi : Integrable fun z ↦ ‖U z‖ ^ 2 * Real.exp (-ψ z))
     (hVi : Integrable fun z ↦ ‖V z‖ ^ 2 * Real.exp (-ψ z)) :
@@ -459,14 +466,18 @@ private theorem localized_estimate {c κ : ℝ} (hc : 0 < c) (hκ : 0 < κ) (hκ
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
   nlinarith [mul_le_mul_of_nonneg_right hκ2 hI0]
 
-/-- The canonical solution of `∂̄u = g` in `L²(e^{-φ})` satisfies estimates localised around every
-point `z₀`, with constants depending only on the lower bound of the Levi form of `φ`. -/
-theorem exists_localized_solution (n : ℕ) {c : ℝ} (hc : 0 < c) :
+/-- The canonical solution of `∂̄u = g`, orthogonal in `L²(e^{-φ})` to the entire functions,
+satisfies estimates localised around every point `z₀`, with constants depending only on the lower
+bound of the Levi form of `φ`. -/
+theorem exists_canonical_localized_solution (n : ℕ) {c : ℝ} (hc : 0 < c) :
     ∃ κ C : ℝ, 0 < κ ∧ 0 < C ∧ ∀ φ : Cn n → ℝ, ContDiff ℝ ∞ φ →
       (∀ z v, c * ‖v‖ ^ 2 ≤ levi φ z v) → ∀ g : Cn n → (Cn n →L⋆[ℂ] ℂ), IsClosedForm g →
       Integrable (fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) →
       ∃ u : Cn n → ℂ, ContDiff ℝ ∞ u ∧ (∀ z, conjWirtingerDeriv u z = g z) ∧
         Integrable (fun z ↦ ‖u z‖ ^ 2 * Real.exp (-φ z)) ∧
+        (∀ h : Cn n → ℂ, Differentiable ℂ h →
+          Integrable (fun z ↦ ‖h z‖ ^ 2 * Real.exp (-φ z)) →
+          ∫ z, u z * conj (h z) * (Real.exp (-φ z) : ℂ) = 0) ∧
         ∀ z₀, ∫ z, ‖u z‖ ^ 2 * Real.exp (-φ z) * Real.exp (-κ * √(1 + ‖z - z₀‖ ^ 2)) ≤
           C * ∫ z, ‖g z‖ ^ 2 * Real.exp (-φ z) * Real.exp (-κ * √(1 + ‖z - z₀‖ ^ 2)) := by
   have hsc : 0 < √c := Real.sqrt_pos.2 hc
@@ -477,7 +488,56 @@ theorem exists_localized_solution (n : ℕ) {c : ℝ} (hc : 0 < c) :
     rw [div_pow, Real.sq_sqrt hc.le]; norm_num
   refine ⟨κ, 16 / (3 * c), hκ, by positivity, fun φ hφ hφc g hg hint ↦ ?_⟩
   obtain ⟨u, hu, hdu, hui, horth⟩ := exists_canonical_solution hc hφ hφc hg hint
-  exact ⟨u, hu, hdu, hui, fun z₀ ↦
+  exact ⟨u, hu, hdu, hui, horth, fun z₀ ↦
     localized_estimate hc hκ (min_le_left _ _) hκ2 hφ hφc hg hint hu hdu hui horth z₀⟩
+
+/-- The canonical solution is unique. -/
+theorem canonical_solution_unique {φ : Cn n → ℝ} (hφ : Continuous φ) {u₁ u₂ : Cn n → ℂ}
+    (hu₁ : ContDiff ℝ ∞ u₁) (hu₂ : ContDiff ℝ ∞ u₂)
+    (hd : ∀ z, conjWirtingerDeriv u₁ z = conjWirtingerDeriv u₂ z)
+    (hi₁ : Integrable fun z ↦ ‖u₁ z‖ ^ 2 * Real.exp (-φ z))
+    (hi₂ : Integrable fun z ↦ ‖u₂ z‖ ^ 2 * Real.exp (-φ z))
+    (ho₁ : ∀ h : Cn n → ℂ, Differentiable ℂ h →
+      Integrable (fun z ↦ ‖h z‖ ^ 2 * Real.exp (-φ z)) →
+      ∫ z, u₁ z * conj (h z) * (Real.exp (-φ z) : ℂ) = 0)
+    (ho₂ : ∀ h : Cn n → ℂ, Differentiable ℂ h →
+      Integrable (fun z ↦ ‖h z‖ ^ 2 * Real.exp (-φ z)) →
+      ∫ z, u₂ z * conj (h z) * (Real.exp (-φ z) : ℂ) = 0) : u₁ = u₂ := by
+  set h : Cn n → ℂ := fun z ↦ u₁ z - u₂ z with hh
+  have hhd : Differentiable ℂ h := differentiable_sub_of_conjWirtingerDeriv_eq
+    (hu₁.differentiable (by simp)) (hu₂.differentiable (by simp)) hd
+  have hhi := integrable_sq_sub hφ hu₁.continuous hu₂.continuous hi₁ hi₂
+  have h0 : ∫ z, h z * conj (h z) * (Real.exp (-φ z) : ℂ) = 0 := by
+    have h1 := integral_sub (integrable_mul_conj hφ hu₁.continuous hhd.continuous hi₁ hhi)
+      (integrable_mul_conj hφ hu₂.continuous hhd.continuous hi₂ hhi)
+    rw [ho₁ h hhd hhi, ho₂ h hhd hhi, sub_zero] at h1
+    rw [← h1]
+    exact integral_congr_ae (.of_forall fun z ↦ by simp only [hh]; ring)
+  have h1 := integral_sq_le_of_orthogonal (V := fun _ ↦ 0) hφ hhd.continuous hhd.continuous
+    (fun z ↦ (sub_self _).symm) hhi (by simp) hhi h0
+  have hc : Continuous fun z ↦ ‖h z‖ ^ 2 * Real.exp (-φ z) :=
+    (hhd.continuous.norm.pow 2).mul hφ.neg.rexp
+  have h2 : ∫ z, ‖h z‖ ^ 2 * Real.exp (-φ z) = 0 :=
+    le_antisymm (h1.trans_eq (by simp)) (integral_nonneg fun z ↦ by positivity)
+  have h3 := (hc.ae_eq_iff_eq volume continuous_const).1
+    ((integral_eq_zero_iff_of_nonneg (fun z ↦ by positivity) hhi).1 h2)
+  funext z
+  have h4 : ‖h z‖ ^ 2 * Real.exp (-φ z) = 0 := congrFun h3 z
+  simpa [hh, sub_eq_zero, (Real.exp_pos _).ne'] using h4
+
+/-- The canonical solution of `∂̄u = g` in `L²(e^{-φ})` satisfies estimates localised around every
+point `z₀`, with constants depending only on the lower bound of the Levi form of `φ`. -/
+theorem exists_localized_solution (n : ℕ) {c : ℝ} (hc : 0 < c) :
+    ∃ κ C : ℝ, 0 < κ ∧ 0 < C ∧ ∀ φ : Cn n → ℝ, ContDiff ℝ ∞ φ →
+      (∀ z v, c * ‖v‖ ^ 2 ≤ levi φ z v) → ∀ g : Cn n → (Cn n →L⋆[ℂ] ℂ), IsClosedForm g →
+      Integrable (fun z ↦ ‖g z‖ ^ 2 * Real.exp (-φ z)) →
+      ∃ u : Cn n → ℂ, ContDiff ℝ ∞ u ∧ (∀ z, conjWirtingerDeriv u z = g z) ∧
+        Integrable (fun z ↦ ‖u z‖ ^ 2 * Real.exp (-φ z)) ∧
+        ∀ z₀, ∫ z, ‖u z‖ ^ 2 * Real.exp (-φ z) * Real.exp (-κ * √(1 + ‖z - z₀‖ ^ 2)) ≤
+          C * ∫ z, ‖g z‖ ^ 2 * Real.exp (-φ z) * Real.exp (-κ * √(1 + ‖z - z₀‖ ^ 2)) := by
+  obtain ⟨κ, C, hκ, hC, h⟩ := exists_canonical_localized_solution n hc
+  refine ⟨κ, C, hκ, hC, fun φ hφ hφc g hg hint ↦ ?_⟩
+  obtain ⟨u, hu, hdu, hui, -, hb⟩ := h φ hφ hφc g hg hint
+  exact ⟨u, hu, hdu, hui, hb⟩
 
 end FH

@@ -1,25 +1,39 @@
 Resolving dependencies
 Building FHChallenge
 ⚠ [18399/18401] Replayed FHChallenge
-warning: FHChallenge.lean:214:8: declaration uses `sorry`
-warning: FHChallenge.lean:225:8: declaration uses `sorry`
-warning: FHChallenge.lean:244:8: declaration uses `sorry`
-warning: FHChallenge.lean:254:8: declaration uses `sorry`
-warning: FHChallenge.lean:276:8: declaration uses `sorry`
-warning: FHChallenge.lean:290:8: declaration uses `sorry`
-warning: FHChallenge.lean:306:8: declaration uses `sorry`
-warning: FHChallenge.lean:325:8: declaration uses `sorry`
-warning: FHChallenge.lean:340:8: declaration uses `sorry`
-warning: FHChallenge.lean:354:8: declaration uses `sorry`
-warning: FHChallenge.lean:366:8: declaration uses `sorry`
-warning: FHChallenge.lean:379:8: declaration uses `sorry`
-warning: FHChallenge.lean:395:8: declaration uses `sorry`
-warning: FHChallenge.lean:407:8: declaration uses `sorry`
+warning: FHChallenge.lean:257:8: declaration uses `sorry`
+warning: FHChallenge.lean:268:8: declaration uses `sorry`
+warning: FHChallenge.lean:287:8: declaration uses `sorry`
+warning: FHChallenge.lean:297:8: declaration uses `sorry`
+warning: FHChallenge.lean:319:8: declaration uses `sorry`
+warning: FHChallenge.lean:333:8: declaration uses `sorry`
+warning: FHChallenge.lean:349:8: declaration uses `sorry`
+warning: FHChallenge.lean:368:8: declaration uses `sorry`
+warning: FHChallenge.lean:383:8: declaration uses `sorry`
+warning: FHChallenge.lean:397:8: declaration uses `sorry`
+warning: FHChallenge.lean:409:8: declaration uses `sorry`
+warning: FHChallenge.lean:422:8: declaration uses `sorry`
+warning: FHChallenge.lean:438:8: declaration uses `sorry`
+warning: FHChallenge.lean:450:8: declaration uses `sorry`
+warning: FHChallenge.lean:466:8: declaration uses `sorry`
+warning: FHChallenge.lean:478:8: declaration uses `sorry`
+warning: FHChallenge.lean:488:8: declaration uses `sorry`
+warning: FHChallenge.lean:498:8: declaration uses `sorry`
+warning: FHChallenge.lean:508:8: declaration uses `sorry`
+warning: FHChallenge.lean:520:8: declaration uses `sorry`
+warning: FHChallenge.lean:530:8: declaration uses `sorry`
+warning: FHChallenge.lean:541:8: declaration uses `sorry`
+warning: FHChallenge.lean:554:8: declaration uses `sorry`
+warning: FHChallenge.lean:567:8: declaration uses `sorry`
+warning: FHChallenge.lean:579:8: declaration uses `sorry`
+warning: FHChallenge.lean:591:8: declaration uses `sorry`
+warning: FHChallenge.lean:607:8: declaration uses `sorry`
+warning: FHChallenge.lean:623:8: declaration uses `sorry`
 Build completed successfully (18401 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FH.theorem1, FH.exists_extension, FH.theorem2, FH.exists_sampling_constant, FH.theorem3, FH.theorem4, FH.theorem4_printed_constant_false, FH.infDist_lt_iff, FH.exists_graph, FH.area_ball_le, FH.trace_submean, FH.lintegral_area_le, FH.integral_log_norm_mul_levi_one, FH.integral_log_norm_mul_levi_two, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FHChallenge
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FH.theorem1, FH.exists_extension, FH.theorem2, FH.exists_sampling_constant, FH.theorem3, FH.theorem4, FH.theorem4_printed_constant_false, FH.infDist_lt_iff, FH.exists_graph, FH.area_ball_le, FH.trace_submean, FH.lintegral_area_le, FH.integral_log_norm_mul_levi_one, FH.integral_log_norm_mul_levi_two, FH.lemma63, FH.lemma64, FH.lemma65, FH.lemma66, FH.lemma67, FH.lemma68, FH.lemma69, FH.lemma610, FH.claim_sampling, FH.claim_interpolating, FH.lowerDensity_not_necessary, FH.lelongPoincare, FH.prop41, FH.prop41_levi, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FHChallenge
 Building FHSolution
-Build completed successfully (20462 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FH.theorem1, FH.exists_extension, FH.theorem2, FH.exists_sampling_constant, FH.theorem3, FH.theorem4, FH.theorem4_printed_constant_false, FH.infDist_lt_iff, FH.exists_graph, FH.area_ball_le, FH.trace_submean, FH.lintegral_area_le, FH.integral_log_norm_mul_levi_one, FH.integral_log_norm_mul_levi_two, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FHSolution
+Build completed successfully (20698 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FH.theorem1, FH.exists_extension, FH.theorem2, FH.exists_sampling_constant, FH.theorem3, FH.theorem4, FH.theorem4_printed_constant_false, FH.infDist_lt_iff, FH.exists_graph, FH.area_ball_le, FH.trace_submean, FH.lintegral_area_le, FH.integral_log_norm_mul_levi_one, FH.integral_log_norm_mul_levi_two, FH.lemma63, FH.lemma64, FH.lemma65, FH.lemma66, FH.lemma67, FH.lemma68, FH.lemma69, FH.lemma610, FH.claim_sampling, FH.claim_interpolating, FH.lowerDensity_not_necessary, FH.lelongPoincare, FH.prop41, FH.prop41_levi, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FHSolution
 Running Lean default kernel on solution
 Lean default kernel accepts the solution
 Your solution is okay!

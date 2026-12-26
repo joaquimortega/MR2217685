@@ -7,9 +7,9 @@ Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, Tau Ceti `b1f62893` (`.lake/packages/Tau
 Theorems 1 and 2 without any hypothesis taken from the literature and for all `0 < p ≤ ∞` (the paper leaves `1 ≤ p < 2` in Theorem 1
 modulo an estimate for `∂̄`); Theorems 3 and 4 with corrected constants and uniform hypotheses; Propositions 3.1 (its set-theoretic part), 3.2, 5.1, Lemma 4.2,
 inequality (8), Corollary 6.2; Hörmander's theorem on `ℂⁿ` for smooth weights, with a localised form valid for all `p`.
-Not formalised: Lemmas 6.3–6.6, 6.8, 6.9 (weak limits, Beurling's lemma; bypassed), the formula (3) with the Newton potential (bypassed), the
-Claim of p. 104 (it needs the necessity part of [OS-98]), the remark on p. 105, the identification of `Υ_W` with an average of areas in all dimensions
-(done for lines, M19).
+M21 has the results that the proofs of Theorems 1–4 do not use: Lemmas 6.3–6.10 (weak limits, Beurling's lemma), the Lelong–Poincaré formula with the area of `W`,
+formula (3) and Proposition 4.1, the Claim of p. 104 (without the necessity part of [OS-98]), and the example of N-35.
+Not formalised: see the list in `../README.md`.
 
 ## 2. Route, and where it differs from the paper
 * **Averages.** `k` is a smooth radial cut-off, equal to `1` on `B(0, r₁)` and supported in `B(0, r₂)`, with `r₁, r₂` close to `r`.
@@ -51,6 +51,7 @@ Claim of p. 104 (it needs the necessity part of [OS-98]), the remark on p. 105, 
 | M18 | Sampling | Theorem 2 | M17 |
 | M19 | Lines | parallel lines, sequences in `ℂ` | M18 |
 | M20 | Sequences | Theorems 3, 4 | M19 |
+| M21 | Omitted | Lemmas 6.3–6.10, Prop. 4.1, the Claim of p. 104, the example of N-35 (`M21_Omitted.md`) | M10, M18, M19, M20 |
 
 The statement in the Lean file is the binding one. All main estimates have the form "for all parameters there is a constant such that for all data",
 because Theorems 2–4 use the uniformity. For `n = 0` every defining function has empty zero set (`fderiv` is `0`), so that case is trivial; most geometric

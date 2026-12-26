@@ -15,7 +15,21 @@
     "FH.trace_submean",
     "FH.lintegral_area_le",
     "FH.integral_log_norm_mul_levi_one",
-    "FH.integral_log_norm_mul_levi_two"
+    "FH.integral_log_norm_mul_levi_two",
+    "FH.lemma63",
+    "FH.lemma64",
+    "FH.lemma65",
+    "FH.lemma66",
+    "FH.lemma67",
+    "FH.lemma68",
+    "FH.lemma69",
+    "FH.lemma610",
+    "FH.claim_sampling",
+    "FH.claim_interpolating",
+    "FH.lowerDensity_not_necessary",
+    "FH.lelongPoincare",
+    "FH.prop41",
+    "FH.prop41_levi"
   ],
   "permitted_axioms": [
     "propext",
